@@ -139,9 +139,9 @@ function positionClip() {
   // roomier side instead of changing the clip's scale to accommodate type.
   caption.className = 'caption' + (narrow ? (start < latest(length) / 2 ? ' after' : ' before') : '');
   setText(result, {
-    pause: 'The music stops, waits ' + WAIT + ' seconds after the other sound ends, and resumes from the same spot.',
-    mute: 'The music keeps running without sound. You miss ' + decimal(hold) + ' seconds.',
-    duck: 'The music keeps playing at ' + QUIET * 100 + '% volume until the other sound ends.'
+    pause: 'Your music pauses, then picks up where it left off.',
+    mute: 'Your music goes silent but keeps playing, so you miss ' + decimal(hold) + ' seconds.',
+    duck: 'Your music drops to ' + QUIET * 100 + '% volume, then comes back up.'
   }[mode]);
   placeCut();
   if (!drag) describe();
