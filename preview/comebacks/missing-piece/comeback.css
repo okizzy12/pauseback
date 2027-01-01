@@ -1,0 +1,33 @@
+/* He is the missing piece. */
+.mp-room, .mp-shade, .mp-board, .mp-tapes, .mp-blind, .mp-blind i, .mp-closed { position: absolute; pointer-events: none }
+.mp-room { overflow: hidden; background: #0a1434; font-family: ui-rounded, system-ui, sans-serif; user-select: none; -webkit-user-select: none }
+/* The shut curtain of the closet (.cl-blind in rooms/closet/room.css). */
+.mp-blind {
+  inset: 0 0 auto; box-shadow: 0 10px 24px #02061880;
+  background: linear-gradient(#04081c66, transparent 12% 90%, #04081c55), repeating-linear-gradient(90deg, #1c3aa8 0 2.5%, #2b55dc 5%, #2348c4 7.5%, #17318f 10%);
+}
+.mp-blind i { inset: auto 0 0; height: 16px; background: linear-gradient(#e7edfa, #a8b5d3 55%, #6f7da0) }
+.mp-closed {
+  left: 50%; top: 38%; translate: -50% -50%; rotate: -4deg; padding: .5rem 1.4rem; border-radius: 10px; color: #1b2956; background: linear-gradient(#f4f7fd, #ccd5e8);
+  font-size: clamp(1.6rem, 5vw, 3rem); font-weight: 850; line-height: 1.2; letter-spacing: .02em; box-shadow: 0 6px 14px #02061880, inset 0 0 0 4px #1b295626;
+}
+/* The side of things the page keeps the light from. */
+.mp-shade { background: #050b26b8 }
+/* A dark page needs a lighter hole. */
+[data-theme="dark"] .mp-shade { background: #050b2630 }
+/* One pale closet floorboard, with a worn upper edge and a little grain. */
+.mp-board {
+  overflow: hidden; box-shadow: 0 -2px 7px #04081c66;
+  background:
+    linear-gradient(#eef2fa 0 2px, #c3cbdb 3px 6px, #7f89a1 7px, #7f89a100 13px),
+    linear-gradient(#a9b2c5, #b4bccd 40%, #98a2b7);
+}
+.mp-board i { position: absolute; height: 1.5px; border-radius: 2px; background: #69738c66; box-shadow: 0 1.5px #d3daea55 }
+.mp-board b { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #8b95ab, #535d75 70%) }
+/* Tape on its way up. The look of .tapes in page/home.css. */
+.mp-tapes { --tape: 214 222 238; inset: 0; filter: drop-shadow(0 1px 1.5px #02082166) }
+[data-theme="light"] .mp-tapes { --tape: 196 206 226; filter: drop-shadow(0 1px 1.5px #0a2c8a40) }
+.mp-tapes i { position: absolute; background: linear-gradient(rgb(var(--tape) / 72%), rgb(var(--tape) / 56%) 2px calc(100% - 2px), rgb(var(--tape) / 72%)) }
+/* Each piece holds a copy of the page. Without this, every title and popup in every copy
+   gets a layer of its own, and on a sharp screen some of them drop out for a frame. */
+.shards h2, .shards .shot { will-change: auto !important }

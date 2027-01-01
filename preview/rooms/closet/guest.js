@@ -9,7 +9,7 @@ const LINES = { 'HEY!': 'hey', 'HOW’D YOU GET IN HERE?': 'how', 'GET OUT!': 'g
   'out.': 'small-out', 'and stay out.': 'small-stay', 'no.': 'small-no', 'still no.': 'small-still', 'i can do this all day.': 'small-day', 'NO.': 'small-NO', 'there is a button. down there.': 'small-button' };
 
 export function visit(stage, api) {
-  const { later, still, sound } = api;
+  const { still, sound } = api;
   const canvas = document.createElement('canvas'), says = document.createElement('p'), blind = document.createElement('button');
   canvas.className = 'cl-guest'; says.className = 'cl-shout'; says.setAttribute('role', 'status');
   blind.className = 'cl-blind'; blind.type = 'button'; blind.hidden = true; blind.setAttribute('aria-label', 'Curtain. Pull it up'); blind.innerHTML = '<span class="cl-closed">CLOSED</span><i></i>';
@@ -22,7 +22,17 @@ export function visit(stage, api) {
   const cord = { on: false, drop: 0, x: 0, swing: 0, v: 0, hx: 0, hy: 0 }, curtain = { at: 0, v: 0, lift: 0, falling: null };
   // A box to stand on. Dragged along by its left side, while `held`.
   const crate = { on: false, x: 0, high: 0, held: false, tilt: 0 };
-  const wait = ms => new Promise(done => later(ms, () => { if (!gone) done(); }));
+  // Its own clock, so that it stands still while nobody can see it, and then goes on.
+  const waits = new Set(); let away = false, acting = true;
+  const arm = w => { w.at = performance.now(); w.id = setTimeout(() => { waits.delete(w); if (!gone) w.done(); }, w.left); };
+  const hang = () => floor - 5 - crate.high - GRIP * size - 2; // How far down the cord hangs: just within reach from the box.
+  const wait = ms => new Promise(done => { const w = { left: ms, done }; waits.add(w); if (!away) arm(w); });
+  function hold(on) {
+    if (away === on || gone) return; away = on;
+    for (const w of waits) if (on) { clearTimeout(w.id); w.left = Math.max(0, w.left - (performance.now() - w.at)); } else arm(w);
+    if (on) { cancelAnimationFrame(frame); frame = 0; } else go();
+  }
+  function go() { if (!frame && !gone && !away) { before = 0; frame = requestAnimationFrame(tick); } }
 
   function measure() {
     W = stage.clientWidth; H = stage.clientHeight; D = Math.min(2, devicePixelRatio || 1); canvas.width = W * D; canvas.height = H * D;
@@ -111,7 +121,7 @@ export function visit(stage, api) {
     let left = before ? Math.min(.5, (now - before) / 1000) : 1 / 60; before = now;
     while (left > 0) { const dt = Math.min(.02, left); left -= dt; move(dt, now); }
     blind.style.transform = `translateY(${(curtain.at - 1) * floor - curtain.lift}px)`;
-    draw(); frame = requestAnimationFrame(tick);
+    draw(); if (acting || it.on || curtain.lift || curtain.want) frame = requestAnimationFrame(tick);
   }
   function move(dt, now) {
     corner.rage = Math.max(0, corner.rage - dt * 1.3); corner.bob = ease(corner.bob, 0, 9, dt); it.k = ease(it.k, it.wantK, 9, dt);
@@ -142,18 +152,25 @@ export function visit(stage, api) {
   async function stamp(times) { for (let i = 0; i < times; i++) { it.wantLift = 1; await wait(150); it.wantLift = 0; await wait(85); sound.step(1); it.sv += 2.5; api.jolt(.06); await wait(110); } }
 
   /* What it says. Big words shake the room, small ones do not. */
+  let said = null;
+  function place() {
+    if (!said || !says.textContent) return;
+    const { deep, large } = said, w = says.offsetWidth, h = says.offsetHeight;
+    says.style.left = clamp(deep ? hole.x + hole.size / 2 : it.x, w / 2 + 10, W - w / 2 - 10) + 'px';
+    says.style.top = (deep ? Math.max(6, hole.y - h - (large ? h * .26 + 6 : 60)) : it.y - size * it.k * 1.56 - 46) + 'px';
+  }
   async function shout(words, { deep = true, power = 0, hold = 500, large = false } = {}) {
     says.className = `cl-shout ${deep ? 'cl-deep' : 'cl-small'}${large ? ' cl-large' : ''}`; says.textContent = words;
-    if (deep) { says.style.left = clamp(hole.x + hole.size / 2, says.offsetWidth / 2 + 10, W - says.offsetWidth / 2 - 10) + 'px'; says.style.top = Math.max(6, hole.y - says.offsetHeight - (large ? 34 : 50)) + 'px'; corner.rage = power; corner.bob = power; } else { says.style.left = clamp(it.x, 90, W - 90) + 'px'; says.style.top = it.y - size * it.k * 1.56 - 46 + 'px'; }
+said = { deep, large }; place(); if (deep) { corner.rage = power; corner.bob = power; }
     if (!still) says.animate(deep ? [0, 7, -6, 5, -3, 2, 0].map((x, i) => ({ transform: `translate(-50%, ${x * .6 * (1 + power)}px) rotate(${-2 + x * .18 * (1 + power)}deg) scale(${i ? 1 + .05 * power : .5})` })) : [{ transform: 'translate(-50%, 6px) scale(.6)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: deep ? 420 : 160 });
     if (power) { api.jolt(power); api.clear(power); }
-    await Promise.all([api.voice(LINES[words]), wait(LINES[words] ? 420 : 500 + words.length * 46)]);
-    await wait(hold);
+    const spoken = LINES[words] ? await api.voice(LINES[words]) : 0; if (gone) return;
+    await wait(Math.max(spoken * 1000, 500 + words.length * 46) + hold);
   }
   const quiet = () => { says.textContent = ''; };
 
   async function act() {
-    measure(); corner.on = true; frame = requestAnimationFrame(tick);
+    measure(); corner.on = true; go();
     sound.creak(); await wait(1500);
     await shout('HEY!', { power: .8, hold: 250, large: true });
     await shout('HOW’D YOU GET IN HERE?', { power: .35, hold: 300 });
@@ -171,41 +188,41 @@ export function visit(stage, api) {
     const sill = hole.y + hole.size, mx = hole.x + hole.size / 2, [edge, ground] = inside(.66, .95), small = Math.min(1, hole.size * .4 / size), s = size * small;
     // One eye round the corner. Then back. Then all of it.
     Object.assign(it, { on: true, inside: true, x: edge + s * .75, y: ground, k: small, wantK: small, lid: 1, want: 1, tx: -.5, lx: -.5 });
-    await walk(edge + s * .12, s * 1.6); it.tx = -.6; await wait(650); it.blink = 1; await wait(350); await walk(edge + s * .75, s * 3.4); await wait(600);
-    await walk(edge - s * .72, s * 1.9); it.tx = 0; await wait(700); it.blink = 1; await wait(450);
+    await walk(edge + s * .12, s * 1.6); it.tx = -.6; await wait(650); it.blink = 1; await wait(350); await walk(edge + s * .75, s * 3.4); await wait(400);
+    await walk(edge - s * .72, s * 1.9); it.tx = 0; await wait(350); it.blink = 1; await wait(250);
     it.inside = false; it.wantK = 1; it.pose = 'up';
     await jump(mx, sill, size * .6, 300); await wait(260);
-    await jump(mx - size * 1.1, floor - 6, size * .9, 460, 13); it.pose = 'idle'; await wait(1000);
-    it.blink = 1; await wait(420); it.wantCross = 1; it.want = .86; it.pose = 'hips'; await wait(450); await stamp(2); it.pose = 'point'; await wait(160);
+    await jump(mx - size * 1.1, floor - 6, size * .9, 460, 13); it.pose = 'idle'; await wait(400);
+    it.blink = 1; await wait(250); it.wantCross = 1; it.want = .86; it.pose = 'hips'; await wait(450); await stamp(2); it.pose = 'point'; await wait(160);
     await shout('out.', { deep: false, hold: 750 }); quiet(); it.pose = 'hips'; await wait(300);
     // The cord is a little way up. Too far.
-    cord.on = true; const low = floor - 6, high = floor - 5 - crate.high, drop = high - GRIP * size - 10 + 8;
-    for (let i = 0; i <= 18; i++) { cord.drop = mix(0, drop, (i / 18) ** .6); await wait(18); } cord.v = .5;
-    it.wantCross = .5; it.pose = 'idle'; await wait(250); await walk(cord.x); it.tx = 0; it.ty = -1; await wait(600);
-    it.pose = 'up'; await wait(420); await jump(cord.x, low, size * .1, 210, 3); await wait(170); await jump(cord.x, low, size * .14, 230, 3); await wait(520);
-    it.ty = 0; it.wantCross = 0; it.pose = 'idle'; it.sv += 2; await wait(800); it.blink = 1; await wait(450); // It hopes you did not see that.
+    cord.on = true; const low = () => floor - 6, high = () => floor - 5 - crate.high;
+    for (let i = 0; i <= 18; i++) { cord.drop = mix(0, hang(), (i / 18) ** .6); await wait(18); } cord.v = .5;
+    it.wantCross = .5; it.pose = 'idle'; await wait(250); await walk(cord.x); it.tx = 0; it.ty = -1; await wait(420);
+    it.pose = 'up'; await wait(320); await jump(cord.x, low(), size * .1, 210, 3); await wait(170); await jump(cord.x, low(), size * .14, 230, 3); await wait(400);
+    it.ty = 0; it.wantCross = 0; it.pose = 'idle'; it.sv += 2; await wait(600); it.blink = 1; await wait(320); // It hopes you did not see that.
     // Off it goes, and after a while it is back, with a box.
-    it.beyond = true; await walk(left - size * .8, size * 2.5); await wait(650); sound.step(1.6); await wait(260); sound.step(2.2); await wait(700);
+    it.beyond = true; await walk(left - size * .8, size * 4.4); await wait(450); sound.step(1.6); await wait(220); sound.step(2.2); await wait(480);
     crate.on = crate.held = true; it.pose = 'drag'; it.wantLean = .13; crate.x = it.x - size * .98;
-    const goal = cord.x + size * .98, heaves = Math.max(4, Math.round((goal - it.x) / (size * .62))), way = (goal - it.x) / heaves;
-    for (let i = 0; i < heaves; i++) { it.wantLean = .2; await wait(110); sound.scrape(); await walk(i === heaves - 1 ? goal : it.x + way, size * 2); it.wantLean = .06; it.tx = .5; await wait(i === heaves >> 1 ? 620 : 130); if (i === heaves >> 1) { it.tx = 0; it.blink = 1; await wait(330); } }
-    it.beyond = crate.held = false; it.wantLean = 0; it.pose = 'idle'; it.tx = 0; it.sv += 2.5; await wait(560);
+    const goal = () => cord.x + size * .98, heaves = Math.max(4, Math.round((goal() - it.x) / (size * .85))), rest = heaves >> 1;
+    for (let i = 0; i < heaves; i++) { it.wantLean = .2; await wait(90); sound.scrape(); await walk(it.x + (goal() - it.x) / (heaves - i), size * 3.3); it.wantLean = .06; it.tx = .5; await wait(i === rest ? 520 : 90); if (i === rest) { it.tx = 0; it.blink = 1; await wait(280); } }
+    it.beyond = crate.held = false; it.wantLean = 0; it.pose = 'idle'; it.tx = 0; it.sv += 2.5; await wait(380);
     // Up.
-    it.tx = -.7; it.ty = .5; await wait(450); it.wantLift = 1; await wait(330); it.wantLift = 0; await wait(200); it.pose = 'up'; crate.tilt = -.05;
-    await jump(cord.x, high, size * .24, 380, 5); crate.tilt = .06; it.pose = 'idle'; await wait(480); it.tx = 0; it.ty = -1; await wait(380);
-    it.pose = 'reach'; await wait(430); it.grip = true; await wait(520);
+    it.tx = -.7; it.ty = .5; await wait(300); it.wantLift = 1; await wait(330); it.wantLift = 0; await wait(200); it.pose = 'up'; crate.tilt = -.05;
+    await jump(cord.x, high(), size * .24, 380, 5); crate.tilt = .06; it.pose = 'idle'; await wait(300); it.tx = 0; it.ty = -1; await wait(260);
+    it.pose = 'reach'; await wait(340); it.grip = true; await wait(320);
     // One pull. Nothing. It looks at you. Another.
-    it.pose = 'pull'; await wait(260); it.pose = 'reach'; await wait(500); it.ty = 0; await wait(700); it.blink = 1; await wait(420); it.wantCross = 1; it.ty = -.6; await wait(250);
+    it.pose = 'pull'; await wait(260); it.pose = 'reach'; await wait(500); it.ty = 0; await wait(560); it.blink = 1; await wait(420); it.wantCross = 1; it.ty = -.6; await wait(250);
     it.pose = 'pull'; it.sv += 3; await wait(190); it.grip = false;
     blind.hidden = false; sound.zip();
     if (still) curtain.at = 1; else await new Promise(done => { curtain.falling = done; });
     cord.on = it.on = corner.on = false; api.jolt(.3); sound.stomp(.3); api.hide();
     await wait(900); await peek('and stay out.');
-    blind.disabled = false; api.done();
+    acting = false; blind.disabled = false;
   }
   // Under the hem of the curtain: two eyes, and an opinion.
   async function peek(words, cross = 1) {
-    curtain.want = size * 1.52; Object.assign(it, { on: true, x: cord.x + size * 1.05, y: floor - 4, lean: 0, wantLean: 0, pose: 'hips', l: [...ARM.hip], r: [...ARM.hip], turn: 0, k: 1, lid: 0, want: .85, cross, wantCross: cross, tx: 0, ty: 0 }); await wait(260);
+    curtain.want = size * 1.52; go(); api.run(); Object.assign(it, { on: true, x: cord.x + size * 1.05, y: floor - 4, lean: 0, wantLean: 0, pose: 'hips', l: [...ARM.hip], r: [...ARM.hip], turn: 0, k: 1, lid: 0, want: .85, cross, wantCross: cross, tx: 0, ty: 0 }); await wait(260);
     await shout(words, { deep: false, hold: 700 }); quiet(); it.blink = 1; await wait(260); curtain.want = 0; await wait(330); it.on = false; await wait(60);
   }
   const ANSWERS = ['no.', 'still no.', 'i can do this all day.', 'NO.', 'there is a button. down there.'];
@@ -216,7 +233,15 @@ export function visit(stage, api) {
   return {
     paintInside, get indoors() { return corner.on && (!it.on || it.inside); },
     get covers() { return curtain.at === 1 && !curtain.lift && !curtain.want; },
-    resize() { const at = it.x / W; measure(); it.x = at * W; if (!it.jump) it.y = floor - 6; },
-        stop() { gone = true; cancelAnimationFrame(frame); canvas.remove(); says.remove(); blind.remove(); }
+resize() {
+      const was = { W, floor, size, hole, cord: cord.x }; measure();
+      const k = size / was.size, near = x => Math.abs(x - was.cord) < was.size * 1.3, fx = x => (near(x) ? cord.x + (x - was.cord) * k : x * W / was.W), fy = y => floor - (was.floor - y) * k;
+      const inX = x => hole.x + (x - was.hole.x) / was.hole.size * hole.size, inY = y => hole.y + (y - was.hole.y) / was.hole.size * hole.size, mx = it.inside ? inX : fx, my = it.inside ? inY : fy;
+      it.x = mx(it.x); it.y = my(it.y); if (it.walk) it.walk.to = mx(it.walk.to); if (it.jump) { const j = it.jump; j.x0 = mx(j.x0); j.x1 = mx(j.x1); j.y0 = my(j.y0); j.y1 = my(j.y1); }
+      crate.x = fx(crate.x); if (cord.on && !it.grip && !curtain.falling) cord.drop = hang();
+      place(); go();
+    },
+    hold,
+    stop() { gone = true; for (const w of waits) clearTimeout(w.id); cancelAnimationFrame(frame); canvas.remove(); says.remove(); blind.remove(); }
   };
 }

@@ -613,7 +613,7 @@ function tick(now) {
   const dt = before ? Math.min(.04, (now - before) / 1000) : 1 / 60; passed = before ? Math.min(.5, (now - before) / 1000) : 1 / 60; before = now;
   const busy = advance(dt) || Boolean(guest?.indoors);
   // Nothing of the closet can be seen behind the curtain.
-  if (!guest?.covers) draw(); else if (!busy) later(300, run);
+  if (!guest?.covers) draw();
   place();
   if ((busy || pending) && seen) frame = requestAnimationFrame(tick); else { before = 0; trim(W < 700 ? 16e6 : 45e6); }
 }
@@ -735,27 +735,28 @@ const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay
 const chosenVoice = new URLSearchParams(location.search), BIG = chosenVoice.get('voice') ?? 'giant-deep', TINY = chosenVoice.get('tiny') ?? 'tiny-squeak';
 const recordings = new Map();
 function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name.startsWith('small') ? TINY : BIG}/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
-// Resolves when the line has been said, or at once if it cannot be.
+// Starts a line and gives its length in seconds, or 0 if it cannot be played.
 async function voice(name) {
-  const data = await recordings.get(name); if (!data || !audio) return;
-  const heard = audio, sound = await heard.decodeAudioData(data.slice(0)).catch(() => null); if (!sound || audio !== heard) return;
+  const data = await recordings.get(name); if (!data || !audio) return 0;
+  const heard = audio, sound = await heard.decodeAudioData(data.slice(0)).catch(() => null); if (!sound || audio !== heard) return 0;
   const player = heard.createBufferSource(); player.buffer = sound; player.connect(heard.destination); player.start();
-  await new Promise(done => later(sound.duration * 1000, done));
+  return sound.duration;
 }
 // Someone lives behind the small door.
 let guest = null;
+function unfreeze() { frozen = false; if (audio) out.gain.setTargetAtTime(.5, audio.currentTime, .02); for (const t of things) sim.wake(t.b); }
 function openHatch() {
   if (guest || hatch.want) return;
-  wake(); if (held) drop(false); if (frozen) return;
+  wake(); if (held) drop(false); if (frozen) unfreeze();
   light = 1; fault.list = []; $('cord').setAttribute('aria-pressed', 'true'); hatch.want = 1; click(.7); say(''); $('hatch').setAttribute('aria-expanded', 'true'); $('scene').inert = true;
+  if (keys) $('mend').focus({ preventScroll: true }); // The door it was pressed on is out of reach now.
   if (still) rest();
   guest = visit(root, {
-    later, still, voice,
+    still, voice, run,
     place() { const s = hatch.size * near(1); return { left: X0, hole: { x: px(hatch.x, 1) - s / 2, y: py(hatch.y, 1) - s / 2, size: s }, floor: F }; },
     clear: clearDoor,
     jolt(k) { shakeRoom(k * 11); hop(k * .8); run(); },
     hide() { covered = true; },
-    done() { const b = root?.querySelector('.cl-blind'); if (b && document.activeElement === document.body && keys) b.focus({ preventScroll: true }); },
     sound: {
       breath() { for (const [at, f] of [[0, 62], [900, 48]]) later(at, () => tone(f, .12, .75, 'sawtooth', f * .72)); },
       creak: () => tone(210, .05, .8, 'sawtooth', 96),
@@ -870,7 +871,7 @@ function place() { // The string can be pressed wherever it swings to.
 
 function build(opening) {
   measure(); held = null; chosen = null; frozen = false; tune = null; video = 0; rocker = null; clock = 0; left = 0; order = null; strong = light ? 1 : 0;
-  root.classList.remove('cl-holding'); view.style.cursor = ''; $('hatch').setAttribute('aria-expanded', 'false'); if (!opening) say('');
+  root.classList.remove('cl-holding'); view.style.cursor = ''; $('hatch').setAttribute('aria-expanded', 'false'); if (!opening) say(cover?.up ? 'Open the door' : '');
   if (audio) out.gain.setTargetAtTime(.5, audio.currentTime, .02);
   furnish(); paintRoom(); if (!glow) paintLight();
   const fresh = plan.live.map(([key, at, t, deg, up, row, go]) => { const one = put([key, at, t, deg, up, row]); one.b.vx = go.vx * u; one.b.vy = go.vy * u; one.b.w = go.w; return one; });
@@ -969,11 +970,13 @@ export function open(element, mend) {
     } else if (event.key === ' ' && chosen && !held && !chosen.fly) { event.preventDefault(); use(chosen); }
     else if (event.key === 'Escape' && held) { drop(false); say(''); }
   });
+  // Whoever uses the keyboard keeps their place when the door they pressed is gone.
+  on(root, 'keydown', () => { keys = true; }, { capture: true }); on(root, 'pointerdown', () => { keys = false; }, { capture: true });
   let inView = true;
   const watch = () => {
     const now = inView && !document.hidden;
     if (now === seen) return;
-    seen = now;
+    seen = now; guest?.hold(!seen);
     if (!seen) { cancelAnimationFrame(frame); frame = 0; if (held) drop(false); finger = null; rope.hold = null; audio?.suspend().catch(() => {}); } else { if (audio) audio.resume().catch(() => {}); run(); }
   };
   on(document, 'visibilitychange', watch);

@@ -1,0 +1,279 @@
+// He is the missing piece. The page comes back up from below with one big hole in it.
+// Fetching the last piece means climbing all the way down again, so he tries to be
+// the piece himself. He is not nearly big enough.
+//
+// One loop runs everything: tweens, then him, then what he touches, then the drawing.
+import { littleGuy, sheet, loop } from '../little-guy.js';
+
+const RAD = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t), fast = t => 1 - (1 - t) ** 3, falling = t => t * t;
+// His left arm in poses he does not know by name; the right one mirrors it.
+const WIDE = [62, 156, 20, 153, -18, 151], HIGH = [52, 138, 14, 96, 34, 14], OWN = [44, 164, 26, 182, 30, 150];
+// Both hands flat against something beside him: the near arm, and the far one across him.
+const NEAR = [60, 158, 36, 156, 8, 150], FAR = [76, 162, 130, 176, 191, 173];
+
+const make = (name, parent, tag = 'div') => { const e = document.createElement(tag); if (name) e.className = name; parent.append(e); return e; };
+const put = (e, left, top, width, height) => Object.assign(e.style, { left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' });
+// Where a level line crosses an outline, from left to right.
+function crossings(outline, y) {
+  const found = [];
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const [ax, ay] = outline[i], [bx, by] = outline[j]; if ((ay > y) !== (by > y)) found.push(ax + (bx - ax) * (y - ay) / (by - ay)); }
+  return found.sort((a, b) => a - b);
+}
+const spans = (outline, y) => { const x = crossings(outline, y), all = []; for (let i = 0; i + 1 < x.length; i += 2) all.push([x[i], x[i + 1]]); return all; };
+const contains = (outline, x, y) => spans(outline, y).some(([a, b]) => x > a && x < b);
+
+// What is where: the floor, his size, and the piece that will be missing.
+function plan({ view, pieces, tape, unit }) {
+  const V = view, size = clamp(Math.min(V.width, V.height) * .095, 40, 74);
+  const sill = V.width < 700 && V.height > V.width ? 92 : V.height < 480 ? 54 : 66, F = V.bottom - sill, chest = F - .75 * size;
+  const from = V.left + V.width * .2, to = V.left + V.width * .66, seen = pieces.filter(p => p.onScreen && p.box.top < F);
+  const openings = seen.flatMap(p => spans(p.outline, chest).map(([a, b]) => ({ p, a, b, middle: (a + b) / 2 })));
+  const good = openings.filter(o => o.b > from && o.a < to && o.b - o.a >= 2.2 * size).sort((a, b) => a.p.box.top - b.p.box.top);
+  // None is good enough: the nearest and largest.
+  const other = openings.sort((a, b) => (b.b - b.a - Math.abs(b.middle - (from + to) / 2)) - (a.b - a.a - Math.abs(a.middle - (from + to) / 2)));
+  const missing = (good[0] ?? other[0])?.p ?? pieces.reduce((a, b) => (Math.hypot(a.x - (from + to) / 2, a.y - F) < Math.hypot(b.x - (from + to) / 2, b.y - F) ? a : b));
+  const level = spans(missing.outline, F - 1).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0] ?? [missing.box.left, missing.box.left + missing.box.width];
+  const X = clamp((level[0] + level[1]) / 2, V.left + 1.9 * size, V.right - 120 - size);
+  const onIt = strip => {
+    const c = Math.cos(strip.angle * RAD), s = Math.sin(strip.angle * RAD);
+    for (let i = -5; i <= 5; i++) for (const j of [-.5, 0, .5]) { const a = i / 10 * strip.long, b = j * strip.wide; if (contains(missing.outline, strip.x + a * c - b * s, strip.y + a * s + b * c)) return true; }
+    return false;
+  };
+  return { V, size, sill, F, unit, missing, X, held: tape.filter(onIt), free: tape.filter(strip => !onIt(strip)), rest: pieces.filter(p => p !== missing) };
+}
+
+// Few and quiet, and nothing at all if it is not allowed.
+function soundsOf() {
+  let audio, out, noise;
+  try {
+    audio = new (window.AudioContext ?? window.webkitAudioContext)(); out = audio.createGain(); out.gain.value = .42; out.connect(audio.destination);
+    noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch { audio = null; }
+  const on = () => audio?.state === 'running';
+  function tone(from, to, loud, long, type = 'sine') {
+    if (!on()) return; const t = audio.currentTime, o = audio.createOscillator(), v = audio.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + long);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .005); v.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(v).connect(out); o.start(t); o.stop(t + long + .02);
+  }
+  // Air and friction. `marks` are [time, loudness, pitch].
+  function hiss(type, q, marks) {
+    if (!on()) return; const t = audio.currentTime, s = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain(), long = marks.at(-1)[0];
+    s.buffer = noise; f.type = type; f.Q.value = q; v.gain.setValueAtTime(0, t); f.frequency.setValueAtTime(marks[0][2], t);
+    for (const [at, loud, pitch] of marks) { v.gain.linearRampToValueAtTime(loud, t + at); f.frequency.linearRampToValueAtTime(pitch, t + at); }
+    s.connect(f).connect(v).connect(out); s.start(t, Math.random() * .4); s.stop(t + long + .02);
+  }
+  return {
+    step: () => tone(300, 170, .045, .05, 'triangle'),
+    rip: () => hiss('bandpass', 1.3, [[.01, .16, 1500], [.05, .07, 1900], [.07, .2, 2100], [.12, .09, 2600], [.14, .22, 2900], [.2, .1, 3500], [.22, 0, 3800]]),
+    scrape: () => hiss('lowpass', .8, [[.05, .2, 320], [.22, .13, 480], [.42, 0, 240]]),
+    breath: () => hiss('bandpass', 1.8, [[.04, .05, 1300], [.16, .035, 950], [.26, 0, 700]]),
+    thud: (loud = 1) => { tone(105, 44, .5 * loud, .26); tone(240, 110, .07 * loud, .06, 'triangle'); },
+    close() { if (audio) { const was = audio; audio = null; was.close().catch(() => {}); } }
+  };
+}
+
+// The closet's shut curtain behind, the floorboard in front.
+function scenery({ layer, under }, { V, F, sill }) {
+  const room = make('mp-room', under); put(room, V.left, V.top, V.width, V.height);
+  const blind = make('mp-blind', room); blind.style.height = F - V.top + 'px'; make('mp-closed', blind, 'span').textContent = 'CLOSED'; make('', blind, 'i');
+  const board = make('mp-board', layer); put(board, V.left, F, V.width, sill + 2);
+  for (const [x, y, w] of [[.03, .36, .24], [.2, .62, .31], [.43, .44, .2], [.58, .76, .34], [.74, .34, .19]]) Object.assign(make('', board, 'i').style, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%' });
+  for (const x of [.025, .975]) for (const y of [.34, .72]) Object.assign(make('', board, 'b').style, { left: `calc(${x * 100}% - 3px)`, top: y * 100 + '%' });
+  return { room, board };
+}
+
+export async function play(stage) {
+  const { layer, pieces, tape, signal, reduced, unit } = stage;
+  if (signal.aborted) return;
+  const p = plan(stage), { V, size, F, X, missing } = p;
+  const room = { left: V.left + 6, right: V.right - 6, top: V.top + 6 };
+  if (reduced) return still(stage, p);
+
+  const sounds = soundsOf(), { room: backdrop, board } = scenery(stage, p);
+  signal.addEventListener('abort', sounds.close, { once: true });
+
+  /* The page and its last piece. Each is one stiff sheet: everything on it, tape as well, gets the same movement. */
+  const group = (list, strips, px, py, extra = 1) => {
+    const copies = make('mp-tapes', layer); copies.style.transformOrigin = `${px}px ${py}px`; layer.insertBefore(copies, board);
+    for (const { element, x, y, angle, long, wide } of strips) { const e = make('', copies, 'i'); put(e, x - long / 2, y - wide / 2, long, wide); e.style.rotate = angle + 'deg'; e.style.clipPath = element.style.clipPath; }
+    const one = {
+      dx: 0, dy: 0, a: 0, k: 1, up: false, done: false,
+      // Where a spot on the sheet is now.
+      at(x, y) { const c = Math.cos(one.a * RAD) * one.k, s = Math.sin(one.a * RAD) * one.k; return [px + (x - px) * c - (y - py) * s + one.dx, py + (x - px) * s + (y - py) * c + one.dy]; },
+      paint() {
+        if (one.done) return; copies.style.visibility = one.up ? '' : 'hidden'; if (!one.up) return;
+        const turn = ` rotate(${one.a}deg) scale(${one.k})`; copies.style.transform = `translate(${one.dx}px,${one.dy}px)${turn}`;
+        for (const piece of list) { const [x, y] = one.at(piece.x, piece.y); piece.element.style.opacity = '1'; piece.element.style.transform = `translate(${x - piece.x}px,${y - piece.y}px)${turn}`; }
+      },
+      rest() { one.done = true; for (const piece of list) { piece.rest(); piece.element.style.willChange = 'auto'; } for (const strip of strips) strip.show(); copies.remove(); }
+    };
+    if (extra !== 1) for (const piece of list) Object.assign(piece.element.style, { zIndex: '1', willChange: 'auto' });
+    return one;
+  };
+  // Behind the page the curtain lies in its shadow, so that the hole is a dark one.
+  const shade = make('mp-shade', stage.under); put(shade, V.left + 5, 5, V.width - 10, stage.height - 5); shade.style.transformOrigin = `${V.width / 2 - 5}px ${F - 5}px`;
+  const page = group(p.rest, p.free, V.left + V.width / 2, F), lost = group([missing], p.held, missing.x, missing.y, 2);
+  page.paint(); lost.paint(); shade.style.visibility = 'hidden';
+
+  /* Him. */
+  const start = Math.max(V.left - .6 * size, X - 2.7 * size);
+  const guy = littleGuy({ size, x: start, y: F, signal, shadow: 0, within: () => room, sound: { step: sounds.step } }), { it, want } = guy;
+  const top = Math.max(V.top, F - 3.6 * size), view = sheet(layer, { left: V.left, top, width: V.width, height: V.bottom - top });
+  const tweens = new Set(), K = 1.5 / 221 * size;
+  let reach = null, stretch = 0, leanOn = null, sunk = 0, seat = null;
+  // f gets 0 to 1. The promise is one of his, so it also ends when he is told to stop.
+  const tween = (ms, f, ease = smooth) => { if (!signal.aborted) tweens.add({ t: 0, long: ms / 1000, f, ease }); return guy.wait(ms); };
+  const wait = guy.wait;
+
+  function tick(dt) {
+    for (const t of tweens) { t.t = Math.min(t.long, t.t + dt); const e = t.t > t.long - 1e-4 ? 1 : t.t / t.long; if (e === 1) tweens.delete(t); t.f(t.ease(e)); }
+    const l = [...it.l], r = [...it.r];
+    guy.step(dt);
+    if (reach) { const [a, b] = reach.length === 2 ? reach : [reach, reach], k = 1 - Math.exp(-dt * 15); for (let i = 0; i < 6; i++) { it.l[i] = mix(l[i], a[i], k); it.r[i] = mix(r[i], b[i], k); } }
+    if (stretch) { it.squash = mix(it.squash, -stretch, 1 - Math.exp(-dt * 16)); it.sv = 0; }
+    if (leanOn) touch();
+    if (seat !== null) { it.y = F + seat + sunk; guy.edge = null; }
+  }
+  // Under all of him, also when he lies down.
+  function shadow(c) {
+    if (guy.edge !== null || seat !== null) return;
+    const far = guy.spot(100, 60).x - it.x; c.fillStyle = '#0205208c'; c.beginPath(); c.ellipse(it.x + far * .55, F + 1, size * .36 + Math.abs(far) * .42, size * .08, 0, 0, Math.PI * 2); c.fill();
+  }
+  // The lowest spot of him, whichever way up he is: shoes, headphones or hands.
+  function lowest() {
+    const h = guy.hands(), bend = a => [.125 * 84 + .375 * (a[0] + a[2]) + .125 * a[4], .125 * 158 + .375 * (a[1] + a[3]) + .125 * a[5], 8], [lx, ly, lr] = bend(it.l), [rx, ry, rr] = bend(it.r);
+    const spots = [[85.5, 218, 12], [114.5, 218, 12], [34, 90, 15], [34, 114, 15], [166, 90, 15], [166, 114, 15], [lx, ly, lr], [200 - rx, ry, rr]].map(([x, y, r]) => guy.spot(x, y).y + r * K);
+    return Math.max(...spots, h.left.y + h.radius, h.right.y + h.radius);
+  }
+  // His hands stay flat against the edge of the last piece, wherever it and he lean.
+  const edgeAt = y => { const x = crossings(missing.outline.map(([a, b]) => lost.at(a, b)), y); return leanSide < 0 ? x[0] : x.at(-1); };
+  let leanSide = -1;
+  function touch() {
+    const h = guy.hands(), hand = leanSide < 0 ? (h.right.x > h.left.x ? h.right : h.left) : (h.left.x < h.right.x ? h.left : h.right), to = edgeAt(hand.y);
+    if (to === undefined) return; const off = to - (hand.x - leanSide * h.radius); it.x += leanOn === 1 ? off : off * leanOn;
+  }
+
+  const stop = loop(all => {
+    for (let left = all; left > 1e-5;) { const dt = Math.min(.02, left); left -= dt; tick(dt); }
+    page.paint(); lost.paint(); shade.style.visibility = page.up ? '' : 'hidden'; shade.style.transform = `translate(${page.dx}px,${page.dy}px) rotate(${page.a}deg)`;
+    board.style.transform = sunk ? `translateY(${sunk}px)` : '';
+    view.clear(); shadow(view.pen); guy.draw(view.pen);
+  }, signal);
+
+  // Down behind the board, feet first.
+  async function down(ms) {
+    guy.pose('crouch'); reach = null; await wait(ms * .3);
+    guy.edge = F; guy.pose('peek'); want.low = 0;
+    await tween(ms, e => { it.y = F + e * 1.95 * size; }, t => t * t * (1.9 - .9 * t));
+  }
+  // Out from behind it again, on his stomach: hands, eyes, a heave, and over he flops.
+  // `to` is where he ends up standing, `way` the side his head goes to.
+  async function up(to, way, { flat = 400, quick = 1, tilt = 1.18 } = {}) {
+    const far = .75 * size, x0 = to + way * far * Math.sin(tilt);
+    it.x = x0; it.y = F + 1.95 * size; guy.edge = F; guy.pose('peek'); want.lean = it.lean = 0; want.lx = want.ly = 0; it.lx = it.ly = 0;
+    await tween(260 * quick, e => { it.y = F + mix(1.72, .78, e) * size; }, fast); await wait(130 * quick);
+    want.strain = 1; want.ly = -.5; sounds.breath();
+    await tween(200 * quick, e => { it.y = F + mix(.78, .62, e) * size; });
+    guy.pose('up'); reach = HIGH; want.lid = .3;
+    await tween(330 * quick, e => {
+      const a = way * tilt * e; it.lean = want.lean = a; it.x = x0 - far * Math.sin(a);
+      it.y = mix(F + .62 * size, it.y + F - lowest(), smooth(clamp(e * 1.15)));
+    }, t => t * t * (2.4 - 1.4 * t));
+    guy.edge = null; guy.ground = F; want.strain = 0; want.ly = 0; sounds.thud(.3); it.sv += 2;
+    const lie = () => { it.y += F - lowest(); };
+    await tween(flat, lie, t => t);
+    guy.pose('idle'); reach = null; want.lid = 1; await tween(300 * quick, e => { it.lean = want.lean = way * tilt * (1 - e); it.x = to; lie(); });
+    it.y = F; it.lean = want.lean = 0; it.sv += 2.5;
+  }
+
+  async function story() {
+    // He comes along, and remembers where everything went.
+    await guy.walkTo(X, { speed: size * 6.2 });
+    guy.look(0, 0); await wait(200);
+    guy.look(.1, 1); await wait(150); sounds.breath(); want.cross = .5; it.sv += 5; await wait(260);
+    await down(360);
+    sounds.rip(); await wait(170); sounds.rip(); await wait(110); sounds.thud(.5); await wait(20);
+
+    // The whole page comes up, in three heaves. Nobody has to see how hard that was.
+    const from = V.bottom - Math.min(...pieces.map(one => one.box.top)) + 40, sag = 10 * unit;
+    page.dy = from; page.up = true;
+    for (const [to, lean, rest] of [[.55, -1.2, 190], [.2, 1.2, 190], [0, 0, 0]]) {
+      const was = page.dy, a = page.a, end = from * to;
+      sounds.breath(); await wait(50); sounds.scrape();
+      await tween(400, e => { page.dy = mix(was, end, e); page.a = mix(a, to ? 0 : lean, e); }, to ? fast : t => 1 - (1 - t) ** 2);
+      if (rest) { await tween(rest * .7, e => { page.dy = end + sag * e; page.a = lean * e; }); await wait(rest * .3); }
+    }
+    page.rest(); stage.shake(4); sounds.thud(); stage.dust({ x: V.left + V.width / 2, y: V.top, rx: V.width / 2, ry: 6 }, 26, 130);
+    await wait(60);
+
+    // All done. Is it?
+    await up(X - 1.2 * size, 1, { flat: 260, quick: .68 });
+    want.cross = 0; guy.pose('hips'); guy.look(.25, -.9); await wait(150);
+    for (let i = 0; i < 2; i++) { want.ly = .5; await wait(75); want.ly = -.9; await wait(75); }
+    guy.look(1, -.45); await wait(280);
+    guy.look(.55, 1); await wait(210);
+    guy.look(0, 0); await wait(180); await guy.blink();
+    guy.look(1, -.45); await wait(150);
+
+    // He could be a piece.
+    guy.pose('idle'); guy.look(0, 0); await guy.walkTo(X, { speed: size * 3.4, face: -1, look: false });
+    reach = WIDE; want.low = .45; want.lx = 0; want.ly = -.6; await wait(700);
+    want.ly = 0; await wait(330);
+    want.ly = -1; await wait(140);
+    reach = HIGH; want.low = 0; stretch = .36; await wait(330);
+    want.lx = -1; want.ly = 0; await wait(150); want.lx = 1; await wait(160);
+    reach = WIDE; want.low = .45; stretch = 0; want.lx = 0; await wait(380);
+    want.lid = 0; await wait(190); want.lid = 1; await wait(170);
+
+    // No. So it is all the way down again.
+    reach = null; guy.pose('idle'); want.low = 0; want.cross = 1; want.ly = .7; it.sv += 3; await wait(90);
+    await guy.say('fine.', { hold: -320 });
+    want.ly = 0; await down(220);
+
+    // The last piece. It is his own size several times over, and crooked.
+    const limit = V.right - 120, room = 1.05 * size, L = spans(missing.outline, F - .5 * size), left = (L[0]?.[0] ?? missing.box.left) - room, right = (L.at(-1)?.[1] ?? missing.box.left + missing.box.width) + room;
+    const fits = [[left, -1], [right, 1]].filter(([x]) => x > V.left + .6 * size && x < limit).sort((a, b) => Math.abs(a[0] - X) - Math.abs(b[0] - X));
+    const [spot, side] = fits[0] ?? [clamp(left, V.left + .6 * size, limit), -1]; leanSide = side;
+    Object.assign(lost, { up: true, dx: side * 10 * unit, a: side * -6, k: 1.02, dy: V.bottom - missing.box.top + 30 });
+    const low = 12 * unit, deep = lost.dy;
+    for (const [to, ms] of [[low + (deep - low) * .42, 210], [low, 230]]) {
+      const was = lost.dy; sounds.scrape(); await tween(ms, e => { lost.dy = mix(was, to, e); }, fast);
+      if (to !== low) await tween(80, e => { lost.dy = to + sag * e; });
+    }
+    await up(spot, spot + side * 1.6 * size < limit ? side : -side, { flat: 0, quick: .5, tilt: .8 });
+
+    // His back against it.
+    guy.pose('push', { face: -side }); reach = side > 0 ? [NEAR, FAR] : [FAR, NEAR]; want.lean = -side * .08; want.cross = .6; guy.look(side * .8, 0);
+    const x = it.x; leanOn = .0001; await tween(130, e => { leanOn = e; }, t => t * t); leanOn = 1;
+    want.strain = 1; want.lean = -side * .2; await wait(90);
+    sounds.scrape(); want.lean = -side * .46; want.lid = .3; await wait(220); // His feet slide.
+    want.lean = -side * .3; await wait(90); sounds.breath();
+    const was = { ...lost };
+    await tween(180, e => { for (const key of ['dx', 'dy', 'a']) lost[key] = mix(was[key], 0, e); lost.k = mix(1.02, 1, e); }, falling);
+    lost.rest(); stage.shake(3); sounds.thud(.9); want.strain = 0; want.lid = 1; want.lean = -side * .12; it.sv += 2; await wait(110);
+    leanOn = reach = null;
+
+    // So that is how big a piece is.
+    guy.pose('idle'); want.cross = 0; want.lean = 0; guy.look(-side, -.5); await wait(230);
+    backdrop.remove(); shade.remove(); stage.showFloor();
+    reach = OWN; want.cross = .5; guy.look(-.7, .9); await wait(220); guy.look(.7, .9); await wait(200);
+
+    // He sits down, and that is that.
+    reach = null; guy.pose('crouch'); want.low = 0; want.cross = .25; guy.look(0, 0); seat = 0;
+    await tween(170, e => { seat = .27 * size * e; }, falling); it.sv += 2.5; await wait(70);
+    await tween(640, e => { sunk = e * (p.sill + 1.9 * size); }, t => t * t * (1.6 - .6 * t));
+  }
+  try { await story(); } catch (error) { if (!signal.aborted) throw error; } finally { stop(); sounds.close(); }
+}
+
+// Nothing moves: the finished page, and him in front of it with his arms out.
+async function still({ layer, tape, signal, showFloor }, { V, F, sill, size, X }) {
+  showFloor(); for (const strip of tape) strip.show();
+  const { board, room } = scenery({ layer, under: layer }, { V, F, sill }); room.remove();
+  const guy = littleGuy({ size, x: X, y: F, signal }), top = Math.max(V.top, F - 2.5 * size), view = sheet(layer, { left: V.left, top, width: V.width, height: V.bottom - top });
+  guy.it.l = [...WIDE]; guy.it.r = [...WIDE]; guy.draw(view.pen);
+  await new Promise(done => { const timer = setTimeout(done, 1800); signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true }); });
+  view.remove(); board.remove();
+}
