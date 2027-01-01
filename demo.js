@@ -71,12 +71,14 @@ const lane = desk.querySelector('.lane');
 const cups = desk.querySelector('.cups');
 const cuts = desk.querySelector('.cuts');
 const clip = desk.querySelector('.clip');
+const voice = clip.querySelector('.voice');
+const pen = voice.getContext('2d');
 const hint = clip.querySelector('.hint');
-const tab = desk.querySelector('.other');
+const pane = desk.querySelector('.pane');
+const story = desk.querySelector('.story p');
 const states = desk.querySelectorAll('.state');
 const cursor = desk.querySelector('.cursor');
 const transport = desk.querySelector('.transport');
-const result = document.querySelector('#result');
 const status = document.querySelector('#announcement');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const samples = makeSong();
@@ -86,7 +88,7 @@ let now = 13;
 let reduced = motion.matches;
 let playing = !reduced;
 let visible = false;
-let width, height, tabTop, scale, density;
+let width, height, center, amplitude, scale, density;
 // Where the cut's two edges appear to be while the audio catches up with them.
 let trail = null;
 let drag, rebound, frame, previousTime, lastBar;
@@ -128,11 +130,7 @@ function positionClip() {
   clip.setAttribute('aria-valuetext', start + ' seconds in, ' + length + ' seconds long');
   clip.style.left = px(start) + 'px';
   clip.style.width = px(length) + 'px';
-  setText(result, {
-    pause: 'Your background audio pauses, then picks up where it left off.',
-    mute: 'Your background audio goes silent but keeps playing.',
-    duck: 'Your background audio drops to ' + QUIET * 100 + '% volume, then comes back up.'
-  }[mode]);
+  clip.classList.toggle('small', px(length) < 78);
   placeCut();
   if (!drag) describe();
 }
@@ -141,7 +139,12 @@ function measure() {
   const rect = canvas.getBoundingClientRect();
   width = rect.width;
   height = rect.height;
-  tabTop = tab.offsetTop;
+  // Leave room for the words above the bars.
+  const top = pane.offsetTop + 44;
+  const bottom = pane.offsetTop + pane.offsetHeight - 14;
+  center = (top + bottom) / 2;
+  amplitude = bottom - top;
+  desk.style.setProperty('--top', pane.offsetTop + 'px');
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
@@ -174,16 +177,14 @@ function placeCut() {
 
   cups.hidden = !score.delay || gap < 60;
   if (!cups.hidden) {
-    cups.style.height = Math.min(gap * .52, (tabTop - 58) * .84) + 'px';
-    cups.style.top = (tabTop + 34) / 2 + 'px';
+    cups.style.height = Math.min(gap * .52, amplitude * .84) + 'px';
+    cups.style.top = center + 'px';
     cups.style.left = mid + 'px';
   }
 }
 
 function drawMusic(kick, shift, pull) {
   ctx.clearRect(0, 0, width, height);
-  const center = (tabTop + 34) / 2;
-  const amplitude = tabTop - 58;
   const pitch = scale / density;
   const barWidth = Math.max(2, pitch * .77);
   const heard = new Path2D(), ahead = new Path2D(), muted = new Path2D();
@@ -238,6 +239,27 @@ function drawMusic(kick, shift, pull) {
   ctx.stroke(muted);
 }
 
+// The video makes sound too: the same bars, in the clip, lit as it plays.
+function drawVideo() {
+  const ratio = window.devicePixelRatio || 1;
+  const wide = voice.clientWidth, tall = voice.clientHeight;
+  if (!wide || !tall) return;
+  const w = Math.round(wide * ratio), h = Math.round(tall * ratio);
+  if (voice.width !== w || voice.height !== h) { voice.width = w; voice.height = h; }
+  pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+  pen.clearRect(0, 0, wide, tall);
+  const pitch = scale / density, bar = Math.max(2, pitch * .77);
+  const inset = voice.offsetLeft;
+  for (let i = 0; (i + 1) * pitch <= wide; i++) {
+    const x = i * pitch;
+    const loud = Math.max(3, tall * samples[(i * 7 + 130) % samples.length]);
+    pen.fillStyle = px(now) >= px(score.start) + inset + x ? '#0a45f5' : '#9dbcff';
+    pen.beginPath();
+    pen.roundRect(x, (tall - loud) / 2, bar, loud, bar / 2);
+    pen.fill();
+  }
+}
+
 function schedule() {
   if (!frame) frame = requestAnimationFrame(render);
 }
@@ -280,10 +302,14 @@ function render(time) {
   const video = now >= score.start && now < score.end;
   const held = now >= score.start && now < score.resume;
   setText(states[0], held ? { pause: 'Paused', mute: 'Muted', duck: 'Quieter' }[score.mode] : 'Playing');
-  setText(states[1], video ? 'Playing a video' : 'Silent');
+  setText(states[1], video ? 'Playing' : 'Not playing');
+  setText(story, now < score.start ? 'You’re listening to something in one tab.'
+    : video ? 'You play a video in another tab. Your background audio ' +
+        { pause: 'pauses', mute: 'goes silent', duck: 'gets quieter' }[score.mode] + '.'
+      : 'The video ends. Your background audio comes back.');
   states[0].classList.toggle('on', !held);
   states[1].classList.toggle('on', video);
-  clip.style.setProperty('--played', clamp((now - score.start) / score.length, 0, 1) * 100 + '%');
+  drawVideo();
   if ((playing && visible && !drag) || rebound != null || trail) schedule();
 }
 
