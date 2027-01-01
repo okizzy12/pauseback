@@ -140,7 +140,7 @@ function positionClip() {
   caption.className = 'caption' + (narrow ? (start < latest(length) / 2 ? ' after' : ' before') : '');
   setText(result, {
     pause: 'Your music pauses, then picks up where it left off.',
-    mute: 'Your music goes silent but keeps playing, so you miss ' + decimal(hold) + ' seconds.',
+    mute: 'Your music goes silent but keeps playing.',
     duck: 'Your music drops to ' + QUIET * 100 + '% volume, then comes back up.'
   }[mode]);
   placeCut();
