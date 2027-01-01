@@ -128,7 +128,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   position: absolute; inset: 0 -7px 0 auto; width: 37px;
   display: grid; place-items: center; cursor: ew-resize;
 }
-.grip::after { content: ""; height: 30%; width: 5px; background: #bccdef; border-radius: 8px; transform: translateX(1px) }
+.grip::after { content: ""; height: 30%; width: 5px; background: #bccdef; border-radius: 8px; transform: translateX(4px) }
 .grip:hover::after { background: #86a5e6 }
 
 .cursor {
