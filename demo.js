@@ -128,15 +128,27 @@ function edit(start, length, mode = score.mode) {
   schedule();
 }
 
-// Point at the bar until this visitor has moved the video once.
-const DRAGGED = 'pauseback-demo-dragged';
-try { nudge.hidden = localStorage.getItem(DRAGGED) === '1'; } catch { nudge.hidden = false; }
+// A passing note beside the bar, on a visitor's first look at the demo only.
+// It leaves by itself after a few seconds, or as soon as the video is moved.
+const HINTED = 'pauseback-demo-hinted';
+let hinted = false;
+try { hinted = localStorage.getItem(HINTED) === '1'; } catch { /* Show it. */ }
 function dismissNudge() {
-  if (nudge.hidden || nudge.classList.contains('gone')) return;
-  nudge.classList.add('gone');
-  setTimeout(() => { nudge.hidden = true; }, 300);
-  try { localStorage.setItem(DRAGGED, '1'); } catch { /* It shows again next time. */ }
+  hinted = true;
+  try { localStorage.setItem(HINTED, '1'); } catch { /* It may show next time. */ }
+  if (!nudge.hidden) nudge.classList.add('gone');
 }
+nudge.addEventListener('animationend', event => {
+  if (event.target === nudge) { nudge.hidden = true; dismissNudge(); }
+});
+nudge.addEventListener('transitionend', event => {
+  if (event.target === nudge) nudge.hidden = true;
+});
+new IntersectionObserver(([entry], observer) => {
+  if (!entry.isIntersecting) return;
+  observer.disconnect();
+  setTimeout(() => { if (!hinted) nudge.hidden = false; }, 1100);
+}, { threshold: .8 }).observe(clip);
 
 function describe() {
   const { start, resume, mode } = score;

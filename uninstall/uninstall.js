@@ -1,4 +1,4 @@
-import { BRAND } from '../brand.js?v=4277b4ed';
+import { BRAND } from '../brand.js?v=4d38e29b';
 for (const element of document.querySelectorAll('[data-brand]')) element.textContent = BRAND.displayName;
 document.title = `${BRAND.displayName} · Uninstall companion app`;
 const button = document.getElementById('remove');
