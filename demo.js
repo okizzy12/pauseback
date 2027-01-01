@@ -99,6 +99,13 @@ const FALLING = .85;
 let lost = [];
 // The mode and the bars inside the cut at the previous drawing.
 let previous = null;
+// While the video is held, the bars after the cut stand at full height instead
+// of rising gradually, so they visibly break when the cut runs into them.
+let raised = 0;
+let raisedAt = null;
+// Get quieter: each bar shrinks to its new size, or grows back, by itself.
+let sizes = [];
+let sizedAt = null;
 // Where each bar was last drawn: [x, height, opacity].
 let drawn = [];
 let drag, rebound, frame, previousTime, lastBar;
@@ -166,6 +173,7 @@ function measure() {
   flights.clear();
   lost = [];
   drawn = [];
+  sizes = [];
   density = scale >= 19 ? 4 : scale >= 12 ? 3 : 2;
   if (oldSpan !== span) {
     now *= span / oldSpan;
@@ -323,6 +331,8 @@ function drawMusic(kick, shift, pull, time) {
   const pitch = scale / density;
   const barWidth = Math.max(2, pitch * .77);
   trackBars(time);
+  const shrink = 1 - Math.exp(-Math.min(.05, (time - (sizedAt ?? time - 16)) / 1000) * 13);
+  let sizing = false;
   ctx.fillStyle = '#fff';
   const heard = new Path2D(), ahead = new Path2D();
   const rims = new Path2D();
@@ -335,7 +345,12 @@ function drawMusic(kick, shift, pull, time) {
     const song = (i + .5) / density;
     const clock = score.clock(song);
     const silent = score.mode === 'mute' && clock >= score.start && clock < score.resume;
-    const gain = score.volume(clock);
+    let gain = clock < score.resume ? score.volume(clock) : mix(score.volume(clock), 1, raised);
+    if (score.mode === 'duck' && !reduced && Math.abs(gain - (sizes[i] ?? gain)) > .008) {
+      gain = mix(sizes[i], gain, shrink);
+      sizing = true;
+    }
+    sizes[i] = gain;
     const sample = samples[Math.floor(song * 12)];
     const h = Math.max(1, Math.round(amplitude * sample * gain));
     let x = px(clock + (song >= score.start ? shift : 0));
@@ -391,6 +406,7 @@ function drawMusic(kick, shift, pull, time) {
     }
   }
   drawLost(barWidth, time);
+  sizedAt = sizing ? time : null;
 }
 
 // The video makes sound too: the same bars, in the clip, lit as it plays.
@@ -447,8 +463,16 @@ function render(time) {
     pull = edges.map((edge, i) => clamp((edge - trail.at[i]) * .5, -34, 34));
     if (!drag && Math.max(...pull.map(Math.abs)) < .3) trail = pull = null;
   }
+  const raise = drag && !reduced && score.mode !== 'duck' ? 1 : 0;
+  const raising = raised !== raise;
+  if (raising) {
+    const step = Math.min(.05, (time - (raisedAt ?? time - 16)) / 1000);
+    raised += (raise - raised) * (1 - Math.exp(-step * (raise ? 26 : 8)));
+    if (Math.abs(raise - raised) < .01 || reduced) raised = raise;
+  }
+  raisedAt = raised !== raise ? time : null;
   const bar = Math.floor(now * density + .5);
-  if (dirty || animating || pull || flights.size || lost.length || bar !== lastBar) {
+  if (dirty || animating || pull || raising || sizedAt != null || flights.size || lost.length || bar !== lastBar) {
     drawMusic(kick, shift, pull, time);
     lastBar = bar;
     dirty = false;
@@ -465,7 +489,7 @@ function render(time) {
   states[0].classList.toggle('on', !held);
   states[1].classList.toggle('on', video);
   drawVideo();
-  if ((playing && visible && !drag) || rebound != null || trail || flights.size || lost.length) schedule();
+  if ((playing && visible && !drag) || rebound != null || trail || raisedAt != null || sizedAt != null || flights.size || lost.length) schedule();
 }
 
 function settle(shift = 0) {
@@ -498,6 +522,7 @@ clip.addEventListener('pointerdown', event => {
   trail = { time: performance.now(), at: [px(score.start), px(score.resume)] };
   dirty = true;
   previousTime = null;
+  schedule();
   move(event);
 });
 clip.addEventListener('pointermove', move);
