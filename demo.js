@@ -130,7 +130,7 @@ function edit(start, length, mode = score.mode) {
 
 // A passing note beside the bar, on a visitor's first look at the demo only.
 // It leaves by itself after a few seconds, or as soon as the video is moved.
-const HINTED = 'pauseback-demo-hinted';
+const HINTED = 'pauseback-demo-note';
 let hinted = false;
 try { hinted = localStorage.getItem(HINTED) === '1'; } catch { /* Show it. */ }
 function dismissNudge() {
@@ -170,7 +170,7 @@ function positionClip() {
   clip.setAttribute('aria-valuetext', start + ' seconds in, ' + length + ' seconds long');
   clip.style.left = px(start) + 'px';
   clip.style.width = px(length) + 'px';
-  nudge.style.left = px(score.end) + 6 + 'px';
+  nudge.style.left = px(score.end) + 3 + 'px';
   clip.classList.toggle('small', px(length) < 78);
   placeCut();
   if (!drag) describe();

@@ -133,10 +133,12 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 
 /* First visit: a note that sketches itself in by the bar, then leaves. */
 .nudge {
-  position: absolute; top: calc(50% - 14px); display: flex; align-items: flex-end; gap: 3px;
+  /* The arrow's tip is 10 units down its drawing: put that on the bar's centre. */
+  --unit: 1px;
+  position: absolute; top: calc(50% - 10 * var(--unit)); display: flex; align-items: flex-end; gap: 3px;
   color: #cfe0ff; pointer-events: none; transition: opacity .2s; animation: pass 5s both;
 }
-.nudge svg { width: 34px; stroke-width: 3 }
+.nudge svg { width: calc(46 * var(--unit)); height: calc(34 * var(--unit)); stroke-width: 2.6 }
 .nudge path { stroke-dasharray: 1; animation: sketch .5s .15s ease-out both }
 .nudge path + path { animation: sketch .22s .6s ease-out both }
 .nudge span { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; line-height: 1; white-space: nowrap; rotate: -5deg }
@@ -245,7 +247,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   .dots { display: none }
   .tab { font-size: clamp(.85rem, 4vw, 1.02rem); padding-inline: .8rem }
   .pane { height: clamp(180px, 24svh, 230px) }
-  .nudge svg { width: 28px }
+  .nudge { --unit: .78px }
   .nudge span { font-size: .9rem }
   .desk { --lane: 108px }
   .cuts span { font-size: 19px }
