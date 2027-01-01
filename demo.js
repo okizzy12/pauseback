@@ -1,8 +1,8 @@
 // All coordinates are seconds. The source advances even at zero gain in Mute.
 const WAIT = 2;
 const RISE = 3;
-// Only for the picture: the bars sink into the cut so both sides follow it.
-const SINK = 3;
+// The demo's clock runs faster than real time.
+const SPEED = 2.2;
 const QUIET = .2;
 const MIN = 3;
 const MAX = 25;
@@ -23,9 +23,9 @@ function timeline(mode, start, length) {
       return song < start ? song : song + delay;
     },
     volume(clock) {
-      const before = clock < start;
-      const progress = clamp(before ? (start - clock) / SINK : (clock - resume) / RISE, 0, 1);
-      return floor + (1 - floor) * progress ** (before ? 2 : 4);
+      if (clock < start) return 1;
+      const progress = clamp((clock - resume) / RISE, 0, 1);
+      return floor + (1 - floor) * progress ** 4;
     }
   };
 }
@@ -71,14 +71,10 @@ const lane = desk.querySelector('.lane');
 const cups = desk.querySelector('.cups');
 const cuts = desk.querySelector('.cuts');
 const clip = desk.querySelector('.clip');
-const wait = desk.querySelector('.wait');
-const caption = clip.querySelector('.caption');
-const duration = clip.querySelector('.duration');
 const hint = clip.querySelector('.hint');
+const tab = desk.querySelector('.other');
+const states = desk.querySelectorAll('.state');
 const cursor = desk.querySelector('.cursor');
-const songTime = desk.querySelector('.song-time');
-const elapsed = desk.querySelector('.elapsed');
-const ruler = desk.querySelector('.ruler');
 const transport = desk.querySelector('.transport');
 const result = document.querySelector('#result');
 const status = document.querySelector('#announcement');
@@ -86,11 +82,13 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const samples = makeSong();
 let score = timeline('pause', 21, 12);
 let span = 60;
-let now = 15;
+let now = 13;
 let reduced = motion.matches;
 let playing = !reduced;
 let visible = false;
-let width, height, laneTop, laneBottom, scale, density;
+let width, height, tabTop, scale, density;
+// Where the cut's two edges appear to be while the audio catches up with them.
+let trail = null;
 let drag, rebound, frame, previousTime, lastBar;
 let dirty = true;
 
@@ -115,8 +113,8 @@ function describe() {
   const from = stamp(start);
   const to = stamp(score.song(resume));
   const outcome = mode === 'pause'
-    ? 'The song stops at ' + from + ' and resumes there.'
-    : 'The song advances from ' + from + ' to ' + to +
+    ? 'The audio stops at ' + from + ' and resumes there.'
+    : 'The audio advances from ' + from + ' to ' + to +
       (mode === 'mute' ? ' silently.' : ' at ' + QUIET * 100 + '% volume.');
   setText(status, 'Video from ' + from + ' to ' + stamp(score.end) + '. ' + outcome +
     ' After a ' + WAIT + ' second wait the volume starts rising at ' + stamp(resume) +
@@ -124,26 +122,16 @@ function describe() {
 }
 
 function positionClip() {
-  const { start, length, hold, mode } = score;
+  const { start, length, mode } = score;
   clip.setAttribute('aria-valuemax', decimal(latest(length)));
   clip.setAttribute('aria-valuenow', start);
   clip.setAttribute('aria-valuetext', start + ' seconds in, ' + length + ' seconds long');
-  const narrow = px(length) < (length % 1 ? 130 : 96);
-  lane.classList.toggle('flip', width >= 680 && px(start) < width * .04 + (narrow ? 270 : 150));
-  lane.style.setProperty('--wait', px(WAIT) + 'px');
-  wait.style.left = px(score.end) + 'px';
-  wait.classList.toggle('vertical', px(WAIT) < 28);
-  setText(wait, WAIT + ' s');
   clip.style.left = px(start) + 'px';
   clip.style.width = px(length) + 'px';
-  setText(duration, 'Video, ' + length + ' s');
-  // Short clips still have two separate hit targets. Put the name on the
-  // roomier side instead of changing the clip's scale to accommodate type.
-  caption.className = 'caption' + (narrow ? (start < latest(length) / 2 ? ' after' : ' before') : '');
   setText(result, {
-    pause: 'Your music pauses, then picks up where it left off.',
-    mute: 'Your music goes silent but keeps playing.',
-    duck: 'Your music drops to ' + QUIET * 100 + '% volume, then comes back up.'
+    pause: 'Your background audio pauses, then picks up where it left off.',
+    mute: 'Your background audio goes silent but keeps playing.',
+    duck: 'Your background audio drops to ' + QUIET * 100 + '% volume, then comes back up.'
   }[mode]);
   placeCut();
   if (!drag) describe();
@@ -153,8 +141,7 @@ function measure() {
   const rect = canvas.getBoundingClientRect();
   width = rect.width;
   height = rect.height;
-  laneTop = lane.offsetTop;
-  laneBottom = ruler.offsetTop;
+  tabTop = tab.offsetTop;
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
@@ -163,7 +150,6 @@ function measure() {
   span = width < 680 ? 40 : 60;
   scale = width / span;
   density = scale >= 19 ? 4 : scale >= 12 ? 3 : 2;
-  ruler.setAttribute('aria-valuemax', span);
   if (oldSpan !== span) {
     now *= span / oldSpan;
     edit(Math.round(score.start * span / oldSpan), score.length);
@@ -172,75 +158,32 @@ function measure() {
   schedule();
 }
 
-const musicBottom = () => laneTop - (width < 680 ? 42 : 0);
-
-// On short clips a label can extend beyond the cut. Reserve that space
-// on the song ruler too, especially while dragging in tenths of a second.
-function cutLayout() {
-  const { start, resume } = score;
-  const left = px(start), right = px(resume);
-  const mid = (left + right) / 2;
-  const fractional = Boolean(start % 1 || resume % 1);
-  const inset = width < 680 ? (fractional ? 32 : 26) : (fractional ? 45 : 36);
-  const before = Math.max(inset, Math.min(left, mid - inset));
-  const after = Math.max(before + 2 * inset, right);
-  return { before, after, fractional, mid, gap: right - left };
-}
-
+// Put the words over the two edges, without letting them collide or leave.
 function placeCut() {
-  const { before, after, fractional, mid, gap } = cutLayout();
-  cuts.classList.toggle('fractional', fractional);
-  for (const [i, clock] of [score.start, score.resume].entries()) {
-    const time = decimal(score.song(clock));
-    const fraction = time % 1 ? '.' + Math.round((time % 1) * 10) : '';
-    setText(cuts.children[i], stamp(time) + fraction);
-    cuts.children[i].style.left = (i ? after : before) + 'px';
-  }
+  const { start, resume, mode } = score;
+  const left = px(start), right = px(resume);
+  const mid = (left + right) / 2, gap = right - left;
+  const words = { pause: ['Pauses', 'Resumes'], mute: ['Mutes', 'Unmutes'], duck: ['Gets quieter', 'Comes back'] }[mode];
+  words.forEach((word, i) => setText(cuts.children[i], word));
+  const [a, b] = [...cuts.children].map(label => label.offsetWidth);
+  const between = (a + b) / 2 + 14;
+  let before = clamp(left, a / 2 + 12, width - b / 2 - 12 - between);
+  let after = Math.min(Math.max(right, before + between), width - b / 2 - 12);
+  cuts.children[0].style.left = before + 'px';
+  cuts.children[1].style.left = after + 'px';
 
-  cups.hidden = !score.delay || gap < 90;
+  cups.hidden = !score.delay || gap < 60;
   if (!cups.hidden) {
-    const height = Math.min(gap * .52, (musicBottom() - 58) * .84);
-    cups.style.height = height + 'px';
-    cups.style.top = (musicBottom() + 34) / 2 + 'px';
+    cups.style.height = Math.min(gap * .52, (tabTop - 58) * .84) + 'px';
+    cups.style.top = (tabTop + 34) / 2 + 'px';
     cups.style.left = mid + 'px';
   }
 }
 
-function drawScales() {
-  const compact = width < 680;
-  const clockX = clamp(px(now), 25, width - 25);
-  ctx.font = '600 ' + (compact ? 12 : 14) + 'px ui-rounded, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff';
-  for (let t = 0; t <= span; t += 5) {
-    const x = clamp(px(t), 22, width - 22);
-    if (Math.abs(x - clockX) > 47 + scale / density && (!compact || t % 10 === 0)) {
-      ctx.fillText(stamp(t), x, laneBottom + 31);
-    }
-    if (t > 0 && t < span) {
-      ctx.globalAlpha = .38;
-      ctx.beginPath();
-      ctx.roundRect(px(t) - 1, laneBottom + 9, 2, t % 10 ? 3 : 6, 1);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-  }
-  const margin = compact ? 60 : 84;
-  const { before, after } = cutLayout();
-  for (let s = 0; s <= score.song(span); s += 10) {
-    const x = clamp(px(score.clock(s)), 22, width - 22);
-    if (x > before - margin && x < after + margin) continue;
-    ctx.fillText(stamp(s), x, 15);
-  }
-}
-
-function drawMusic(kick, shift) {
+function drawMusic(kick, shift, pull) {
   ctx.clearRect(0, 0, width, height);
-  drawScales();
-  const bottom = musicBottom();
-  const center = (bottom + 34) / 2;
-  const amplitude = bottom - 58;
+  const center = (tabTop + 34) / 2;
+  const amplitude = tabTop - 58;
   const pitch = scale / density;
   const barWidth = Math.max(2, pitch * .77);
   const heard = new Path2D(), ahead = new Path2D(), muted = new Path2D();
@@ -265,6 +208,11 @@ function drawMusic(kick, shift) {
       const side = x < first ? -1 : 1;
       const distance = Math.abs(x - (side < 0 ? first : last));
       x += side * kick * Math.exp(-distance / 90);
+    }
+    // While the cut moves it drags the nearest bars along with it.
+    if (pull && score.mode === 'pause') {
+      const side = x < first ? 0 : 1;
+      x += pull[side] * Math.exp(-Math.abs(x - (side ? last : first)) / 120);
     }
     x -= barWidth / 2;
     const y = center - h / 2;
@@ -297,7 +245,7 @@ function schedule() {
 function render(time) {
   frame = 0;
   if (playing && visible && !drag && previousTime != null) {
-    now = (now + (time - previousTime) / 1000) % span;
+    now = (now + (time - previousTime) / 1000 * SPEED) % span;
   }
   previousTime = playing && visible && !drag ? time : null;
   const animating = rebound != null;
@@ -313,24 +261,30 @@ function render(time) {
     }
   }
   if (dirty) positionClip();
+  const edges = [px(score.start), px(score.resume)];
+  let pull = null;
+  if (trail && !reduced) {
+    const ease = 1 - Math.exp(-Math.min(.05, (time - trail.time) / 1000) * 9);
+    trail.at = trail.at.map((at, i) => at + (edges[i] - at) * ease);
+    trail.time = time;
+    pull = edges.map((edge, i) => clamp((edge - trail.at[i]) * .5, -34, 34));
+    if (!drag && Math.max(...pull.map(Math.abs)) < .3) trail = pull = null;
+  }
   const bar = Math.floor(now * density + .5);
-  if (dirty || animating || bar !== lastBar) {
-    drawMusic(kick, shift);
+  if (dirty || animating || pull || bar !== lastBar) {
+    drawMusic(kick, shift, pull);
     lastBar = bar;
     dirty = false;
   }
-  const x = px(now);
-  cursor.style.transform = 'translateX(' + x + 'px)';
-  elapsed.style.transform = 'translateX(' + clamp(-25, -x, width - x - 50) + 'px)';
-  const song = stamp(score.song(now));
-  const clock = stamp(now);
-  if (elapsed.textContent !== clock || songTime.textContent !== song) {
-    setText(songTime, song);
-    setText(elapsed, clock);
-    ruler.setAttribute('aria-valuenow', Math.floor(now));
-    ruler.setAttribute('aria-valuetext', clock + ', song ' + song);
-  }
-  if ((playing && visible && !drag) || rebound != null) schedule();
+  cursor.style.transform = 'translateX(' + px(now) + 'px)';
+  const video = now >= score.start && now < score.end;
+  const held = now >= score.start && now < score.resume;
+  setText(states[0], held ? { pause: 'Paused', mute: 'Muted', duck: 'Quieter' }[score.mode] : 'Playing');
+  setText(states[1], video ? 'Playing a video' : 'Silent');
+  states[0].classList.toggle('on', !held);
+  states[1].classList.toggle('on', video);
+  clip.style.setProperty('--played', clamp((now - score.start) / score.length, 0, 1) * 100 + '%');
+  if ((playing && visible && !drag) || rebound != null || trail) schedule();
 }
 
 function settle(shift = 0) {
@@ -338,14 +292,8 @@ function settle(shift = 0) {
   if (!reduced && (score.delay || shift)) rebound = { time: performance.now(), shift };
 }
 
-function seek(x) {
-  now = clamp(x / scale, 0, span);
-  schedule();
-}
-
 function move(event) {
   if (drag?.id !== event.pointerId) return;
-  if (drag.target === ruler) return seek(event.clientX - drag.left);
   const delta = (event.clientX - drag.x) / scale;
   if (Math.abs(event.clientX - drag.x) < 4 && !drag.moved) return;
   drag.moved = true;
@@ -354,33 +302,32 @@ function move(event) {
   else edit(drag.start + delta, drag.length);
 }
 
-for (const target of [clip, ruler]) {
-  target.addEventListener('pointerdown', event => {
-    if (drag || !event.isPrimary || event.button !== 0) return;
-    // Touch hit testing can nominate the grip even for a tap in the
-    // middle of a three-second clip. Reserve its center for moving.
-    const rect = target.getBoundingClientRect();
-    const edge = rect.right - event.clientX;
-    const resize = event.target.closest('.grip') && edge <= rect.width * .36;
-    target.setPointerCapture(event.pointerId);
-    drag = {
-      target, id: event.pointerId, x: event.clientX, left: canvas.getBoundingClientRect().left,
-      start: score.start, length: score.length, resize
-    };
-    rebound = null;
-    dirty = true;
-    previousTime = null;
-    move(event);
-  });
-  target.addEventListener('pointermove', move);
-  target.addEventListener('lostpointercapture', event => {
-    if (drag?.id !== event.pointerId) return;
-    const moved = drag.moved;
-    drag = null;
-    if (moved) settle();
-    schedule();
-  });
-}
+clip.addEventListener('pointerdown', event => {
+  if (drag || !event.isPrimary || event.button !== 0) return;
+  // Touch hit testing can nominate the grip even for a tap in the
+  // middle of a three-second clip. Reserve its center for moving.
+  const rect = clip.getBoundingClientRect();
+  const edge = rect.right - event.clientX;
+  const resize = event.target.closest('.grip') && edge <= rect.width * .36;
+  clip.setPointerCapture(event.pointerId);
+  drag = {
+    id: event.pointerId, x: event.clientX,
+    start: score.start, length: score.length, resize
+  };
+  rebound = null;
+  trail = { time: performance.now(), at: [px(score.start), px(score.resume)] };
+  dirty = true;
+  previousTime = null;
+  move(event);
+});
+clip.addEventListener('pointermove', move);
+clip.addEventListener('lostpointercapture', event => {
+  if (drag?.id !== event.pointerId) return;
+  const moved = drag.moved;
+  drag = null;
+  if (moved) settle();
+  schedule();
+});
 
 function adjustment(event, value, min, max) {
   switch (event.key) {
@@ -404,13 +351,6 @@ clip.addEventListener('keydown', event => {
     settle();
   }
 });
-ruler.addEventListener('keydown', event => {
-  const next = adjustment(event, Math.floor(now), 0, span);
-  if (next == null) return;
-  event.preventDefault();
-  seek(px(next));
-});
-
 for (const radio of document.querySelectorAll('input[name="mode"]')) {
   radio.addEventListener('change', () => {
     const oldDelay = score.delay;
@@ -422,7 +362,7 @@ for (const radio of document.querySelectorAll('input[name="mode"]')) {
 function playback(enabled) {
   playing = enabled && !reduced;
   transport.hidden = reduced;
-  transport.setAttribute('aria-label', playing ? 'Pause playhead' : 'Start playhead');
+  transport.setAttribute('aria-label', playing ? 'Stop the demo' : 'Play the demo');
   transport.classList.toggle('running', playing);
   previousTime = null;
   schedule();

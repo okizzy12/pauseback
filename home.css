@@ -20,7 +20,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   filter: drop-shadow(0 10px 15px #042eba61) drop-shadow(0 2px 3px #0037ba30);
 }
 .heading h1 {
-  font-size: clamp(3.5rem, 4.35vw, 4rem); font-weight: 750;
+  font-size: clamp(3rem, 3.7vw, 3.6rem); font-weight: 750;
   letter-spacing: -.037em; word-spacing: .016em; line-height: 1.045;
 }
 #store-link {
@@ -30,17 +30,22 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 
 /* Two tracks on one time scale */
 .desk {
-  --clock: 58px;
   --lane: clamp(76px, 10svh, 108px);
-  --inset: 4%;
-  font-family: var(--rounded); font-variant-numeric: tabular-nums;
+  font-family: var(--rounded);
 }
 .track-name, .other {
   display: flex; align-items: center; gap: .85rem;
   font-size: 1.25rem; font-weight: 720; letter-spacing: -.025em;
 }
 .track-name { height: 58px }
-.song-time, .elapsed { font-weight: 680; font-size: 1rem; letter-spacing: -.015em }
+/* Each track is labelled as the browser tab it comes from. */
+.tab {
+  display: flex; align-items: center; gap: .55rem; padding: .42rem 1rem .42rem .8rem;
+  border-radius: 12px; background: #fff; color: var(--ink); white-space: nowrap;
+}
+.tab svg { color: var(--blue) }
+.state { padding-left: .6rem; border-left: 1.5px solid #c9d8f5; font-weight: 640; font-size: .92em; letter-spacing: -.015em; color: #5b6b94 }
+.state.on { color: var(--blue) }
 .transport { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; margin-right: -10px }
 .transport svg { width: 18px }
 .transport .stop { stroke-width: 4 }
@@ -51,9 +56,8 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 .tracks canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 .cuts span {
   position: absolute; top: 15px; transform: translate(-50%, -50%);
-  font-size: 26px; line-height: 1; font-weight: 760; letter-spacing: -.035em;
+  font-size: 24px; line-height: 1; font-weight: 760; letter-spacing: -.03em; white-space: nowrap;
 }
-.cuts.fractional span { font-size: 22px }
 
 /* Each cup in icons/256.png is 64 x 120. Their left edges are at x=42
    and x=149. CSS background percentages are fractions of the excess size. */
@@ -70,17 +74,14 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 .cups::after { background-position-x: 77.6% }
 
 .lane { position: relative; z-index: 1; height: var(--lane) }
-.other { position: absolute; inset: 1px auto 1px var(--inset); padding-right: .35em }
-.lane.flip .other { inset-inline: auto var(--inset) }
-.wait {
-  position: absolute; inset-block: 0; display: grid; place-items: center; width: var(--wait);
-  font-size: .85rem; font-weight: 680; line-height: 1;
-}
-.wait.vertical { writing-mode: vertical-rl; height: 100%; white-space: nowrap }
-.clip, .ruler { touch-action: pan-y pinch-zoom; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+.other { position: relative; height: 58px }
+.other .tab { position: relative; z-index: 1 }
+.tracks { padding-bottom: 36px }
+.clip { touch-action: pan-y pinch-zoom; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
 .clip {
   position: absolute; inset-block: 0; display: flex; align-items: center;
-  container-type: inline-size; color: var(--ink); background: #edf6ff;
+  container-type: inline-size; color: var(--ink);
+  background: linear-gradient(to right, #bcd8ff var(--played, 0%), #edf6ff 0);
   border-radius: 20px; cursor: grab;
   --cushion: inset 2px 4px 7px #fff, inset -3px -6px 11px #4d89ff63;
   box-shadow: 0 12px 20px #0422ad63, 0 3px 5px #0421ae26, var(--cushion);
@@ -94,33 +95,20 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 }
 .clip:active { cursor: grabbing }
 .clip::before { content: ""; position: absolute; inset: 0 0 -5px -18px }
-.clip:focus-visible, .ruler:focus-visible { outline: 3px solid white; outline-offset: -4px }
+.clip:focus-visible { outline: 3px solid white; outline-offset: -4px }
 .clip:focus-visible { outline-color: var(--ink) }
 .caption {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 3px; width: 100%; padding: 0 40px 0 18px; white-space: nowrap;
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; padding: 0 30px 0 18px;
+  font-weight: 760; letter-spacing: -.03em; font-size: 1.3rem; line-height: 1.25; white-space: nowrap;
 }
-.duration { font-weight: 760; letter-spacing: -.03em; font-size: 1.3rem; line-height: 1.2 }
 .hint { font-size: .94rem; font-weight: 620; letter-spacing: -.02em; color: #435684 }
-@container (max-width: 250px) {
-  .caption { padding-inline: 12px 32px }
-  .duration { font-size: 1.05rem }
-  .hint { font-size: .82rem }
+@container (max-width: 120px) {
+  .caption { padding: 0 22px 0 10px; font-size: 1rem }
+  .hint { font-size: .8rem }
 }
-@container (max-width: 195px) {
-  .caption { flex-direction: column; align-items: flex-start; padding-inline: 12px 20px }
-  .duration { font-size: 1rem }
+@container (max-width: 72px) {
+  .caption { display: none }
 }
-@container (max-width: 111px) {
-  .caption { padding-left: 8px }
-  .duration { font-size: .85rem }
-}
-.caption.before, .caption.after {
-  position: absolute; width: auto; color: white; padding: 6px 3px;
-}
-.caption:is(.before, .after) .hint { color: white }
-.caption.before { right: calc(100% + 12px) }
-.caption.after { left: calc(100% + var(--wait) + 12px) }
 .grip {
   position: absolute; inset: 0 -7px 0 auto; width: 37px;
   display: grid; place-items: center; cursor: ew-resize;
@@ -130,21 +118,16 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   border-radius: 8px; transform: translateX(-3px);
 }
 .grip:hover::after { background: var(--blue) }
-.ruler { height: var(--clock); position: relative; cursor: crosshair }
 .cursor {
-  position: absolute; left: 0; top: 36px; bottom: calc(var(--clock) - 14px);
+  position: absolute; left: 0; top: 36px; bottom: 26px;
   width: 3px; margin-left: -1.5px; pointer-events: none; will-change: transform;
 }
 .cursor::before, .cursor::after {
   content: ""; position: absolute; background: white; border-radius: 9px;
   box-shadow: 0 1px 5px #003cd580;
 }
-.cursor::before { inset: 0 0 calc(var(--lane) + 14px) }
+.cursor::before { inset: 0 }
 .cursor::after { width: 13px; height: 13px; top: -3px; left: -5px }
-.elapsed {
-  position: absolute; top: 100%; width: 50px; text-align: center;
-  font-size: 1.25rem; font-weight: 770; line-height: 32px;
-}
 
 .modes { padding-block: clamp(1rem, 2.5svh, 2rem) clamp(1.5rem, 2.8svh, 3rem) }
 .modes fieldset {
@@ -195,7 +178,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 @media (max-width: 1260px) {
   .heading { gap: 1.1rem }
   #store-link { max-width: 16rem; padding-inline: 1.1rem; text-wrap: balance }
-  .heading h1 { font-size: clamp(2rem, calc(7.6vw - 1.85rem), 3.5rem) }
+  .heading h1 { font-size: clamp(2rem, calc(7.6vw - 1.85rem), 3rem) }
 }
 @media (min-width: 680px) and (max-width: 830px) {
   .heading { gap: .9rem }
@@ -206,7 +189,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   header { height: 64px }
   .sky { padding-top: 64px }
   .heading { padding-block: 1rem 1.5rem }
-  .track-name { height: 46px }
+  .track-name, .other { height: 50px }
   .tracks { padding-top: max(180px, 27svh) }
   .modes { padding-top: 1.25rem }
 }
@@ -217,14 +200,10 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   .heading { flex-wrap: wrap; gap: 1rem .85rem; padding-block: .75rem 1rem }
   .heading h1 { flex: 1; font-size: clamp(1.53rem, 6.65vw, 2.4rem); line-height: 1.08 }
   #store-link { margin: 0; max-width: 100%; width: 100%; font-size: .94rem }
-  .track-name, .other { height: 44px; font-size: 1rem; gap: .75rem }
+  .track-name, .other { height: 48px; font-size: clamp(.8rem, 4vw, 1rem); gap: .7rem }
   .tracks { padding-top: clamp(195px, 27svh, 260px) }
-  .cursor::before { bottom: calc(var(--lane) + 58px) }
-  .elapsed { font-size: 1.05rem }
-  .other { top: -44px; padding: 0 }
   .desk { --lane: 66px }
   .cuts span { font-size: 19px }
-  .cuts.fractional span { font-size: 16px }
   .clip::before { left: -24px }
   .grip { right: -18px; width: 36px }
   .grip::after { transform: translateX(-9px) }
@@ -253,7 +232,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   .grip::after { transform: translateX(-11px) }
 }
 @media (forced-colors: active) {
-  .clip, .grip, .cursor, .elapsed, .tracks canvas, .cups { forced-color-adjust: none }
+  .clip, .grip, .cursor, .tracks canvas, .cups { forced-color-adjust: none }
   .modes input:not(:checked) + span { color: LinkText }
   .modes input:checked + span { text-decoration: underline }
 }
