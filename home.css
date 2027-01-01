@@ -161,35 +161,41 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 .modes input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: 14px }
 #result { color: white; font-size: clamp(1.1rem, 1.46vw, 1.44rem); line-height: 1.4; margin-top: .65em; letter-spacing: -.015em }
 
-table {
-  border-spacing: 0; margin-block: clamp(2.5rem, 4vw, 4rem); width: 100%;
-  font-variant-numeric: tabular-nums; font-size: 1.25rem; letter-spacing: -.018em;
+.on-dark, [data-theme="dark"] .on-light { display: none }
+[data-theme="dark"] .on-dark { display: block }
+.shot img { width: 100%; height: auto; border-radius: 22px; box-shadow: 0 18px 40px #0a2c8a2e, 0 3px 8px #0a2c8a1a }
+[data-theme="dark"] .shot img { box-shadow: 0 0 0 1px var(--rule), 0 18px 40px #0006 }
+
+.how { padding-block: clamp(3.5rem, 7vw, 6.5rem) }
+.how h2, .facts { text-align: center }
+.steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 340px)); justify-content: center;
+  gap: clamp(1.5rem, 4vw, 4rem); margin-top: clamp(2rem, 4vw, 3.5rem); padding: 0; list-style: none;
 }
-th, td { padding: 1rem 1.6rem; text-align: left; vertical-align: baseline }
-th { font-weight: 635; width: 42%; padding-right: 1em; border-radius: 16px 0 0 16px }
-td { color: var(--body); border-radius: 0 16px 16px 0 }
-tr:nth-child(odd) > * { background: var(--wash) }
+.steps h3 { margin-top: 1.6rem; color: var(--text) }
+.steps p { margin-top: .4rem; font-size: 1.08rem; letter-spacing: -.012em }
+.facts { margin-top: clamp(2.25rem, 4vw, 3.5rem); font-size: 1.08rem }
+
 #companion {
-  margin-bottom: clamp(2.5rem, 4vw, 4rem); padding: clamp(2rem, 3.35vw, 4rem);
-  border-radius: 32px; background: var(--wash); letter-spacing: -.01em;
+  margin-bottom: clamp(2.5rem, 4vw, 4rem); padding: clamp(2rem, 5vw, 5rem);
+  border-radius: 32px; background: var(--wash);
 }
-.install, .instructions { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw }
-.install { align-items: center; padding-bottom: 2rem; border-bottom: 1px solid var(--rule) }
-.install h2 { font-size: clamp(1.8rem, 2.5vw, 2.65rem); letter-spacing: -.04em; margin-bottom: .4em }
-.install p { max-width: 57ch }
-.downloads { display: flex; gap: .85rem; align-items: center; justify-content: flex-end }
-#release-note { font-size: .9rem; margin: .7rem 0 0 auto; text-align: right }
-.instructions { padding-top: 1.8rem; font-size: .975rem; line-height: 1.5 }
-.instructions:has([hidden]) { grid-template-columns: minmax(0, 45rem) }
-.instructions p, .instructions ol { margin-top: .75em }
-.instructions h3 { font-weight: 690; letter-spacing: -.025em }
+.install { display: grid; grid-template-columns: minmax(0, 36rem) minmax(0, 340px); justify-content: space-between; align-items: center; gap: 5vw }
+.install .lede { margin-top: 1rem }
+.downloads { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 1.8rem }
+#companion .button { color: #fff; background: var(--blue); box-shadow: none }
+#companion .button:hover { background: #083ad0 }
+#release-note { font-size: .93rem; margin-top: .8rem }
+.instructions { margin-top: clamp(1.8rem, 4vw, 3rem) }
+.instructions summary:hover { background: none; text-decoration: underline; text-underline-offset: .25em }
+.instructions details > div { max-width: 45rem }
+.instructions ol { margin-top: .75em }
 .instructions li::marker { font-variant-numeric: tabular-nums; color: var(--text) }
 
 @media (max-width: 1260px) {
   .heading { gap: 1.1rem }
   #store-link { max-width: 16rem; padding-inline: 1.1rem; text-wrap: balance }
   .heading h1 { font-size: clamp(2rem, calc(7.6vw - 1.85rem), 3.5rem) }
-  .downloads .button { padding-inline: .85rem; font-size: .94rem }
 }
 @media (min-width: 680px) and (max-width: 830px) {
   .heading { gap: .9rem }
@@ -203,11 +209,6 @@ tr:nth-child(odd) > * { background: var(--wash) }
   .track-name { height: 46px }
   .tracks { padding-top: max(180px, 27svh) }
   .modes { padding-top: 1.25rem }
-}
-@media (max-width: 960px) {
-  .install, .instructions { grid-template-columns: 1fr; gap: 1.6rem }
-  .downloads { justify-content: flex-start }
-  #release-note { text-align: left; margin-left: 0 }
 }
 @media (max-width: 679px) {
   header { height: 60px }
@@ -231,13 +232,11 @@ tr:nth-child(odd) > * { background: var(--wash) }
   .modes fieldset { font-size: 7.8vw; gap: .58em }
   .modes label span { padding-block: .18em }
   #result { font-size: 1rem; min-height: 4.2em }
-  table { font-size: .97rem; line-height: 1.35; table-layout: fixed }
-  th, td { padding: 1rem .7rem }
-  th { padding-right: .25rem }
-  #companion { padding: 1.7rem 1.15rem }
-  .instructions { font-size: .93rem }
-  .downloads { flex-direction: column; align-items: stretch; gap: .6rem }
-  .downloads .button { font-size: 1rem }
+  .steps { grid-template-columns: minmax(0, 340px); gap: 2.75rem }
+  .install { grid-template-columns: 1fr; gap: 2.2rem }
+  .install .shot { max-width: 340px }
+  #companion { padding: 2rem 1.25rem }
+  .downloads { flex-direction: column }
 }
 @media (max-width: 360px) {
   header .brand { font-size: 1.18rem }

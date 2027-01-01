@@ -40,12 +40,13 @@ function setupDownloads(note) {
     note.textContent = `Version ${BRAND.version}`;
     link.addEventListener('click', () => {
       for (const other of platforms) {
-        document.getElementById(other.id + '-steps').hidden = other !== platform;
+        const steps = document.getElementById(other.id + '-steps');
+        steps.open = other === platform;
+        steps.hidden = other !== platform;
       }
       note.textContent = 'Your download is starting. The steps to open it are below.';
-      document.getElementById(platform.id + '-steps').focus({ preventScroll: true });
-      const start = matchMedia('(max-width: 900px)').matches ? '.downloads' : '#companion';
-      document.querySelector(start).scrollIntoView();
+      document.querySelector(`#${platform.id}-steps summary`).focus({ preventScroll: true });
+      document.querySelector('.downloads').scrollIntoView();
     });
   }
 
