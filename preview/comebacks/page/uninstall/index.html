@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pauseback · Uninstall companion app</title>
+  <link rel="icon" href="../icons/256.png">
+  <link rel="stylesheet" href="../site.css">
+  <script type="module" src="../site.js"></script>
+  <script type="module" src="uninstall.js"></script>
+</head>
+<body data-page="Uninstall companion app">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="../"><img width="42" height="42" src="../icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Main">
+      <a href="../#companion">Companion app</a>
+      <a href="../support/">Support</a>
+    </nav>
+    <button class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+    </button>
+  </header>
+
+  <main id="main" class="article">
+    <h1>Uninstall the companion app</h1>
+    <p class="lede">Removing the Chrome extension leaves the companion app on your computer. If you installed it here, you can remove it below.</p>
+
+    <section class="panel">
+      <h2>Pause your audio first</h2>
+      <p>Your computer asks you to confirm, then removes the companion app and nothing else.</p>
+      <a id="remove" class="button" href="pauseback-helper://uninstall">Uninstall companion app</a>
+      <p id="removal-status" class="small" role="status"></p>
+      <details>
+        <summary>Nothing opened?</summary>
+        <p>The app may already be gone, or it’s on a different computer. You can also remove it yourself:</p>
+        <ul>
+          <li>On <strong>Windows</strong>, open <strong>Settings → Apps → Installed apps</strong>, find the <span data-brand>Pauseback</span> companion app and choose <strong>Uninstall</strong>.</li>
+          <li>On <strong>macOS</strong>, open <code>~/Library/Application Support/Pauseback/Pauseback Audio.app</code> and choose <strong>Uninstall</strong>.</li>
+        </ul>
+      </details>
+    </section>
+    <p id="offline" role="status" hidden>You’re offline. The uninstall button still works, and so do the steps under “Nothing opened?”.</p>
+    <p class="small"><a href="../#companion">Companion app and downloads</a></p>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="../"><img width="32" height="32" src="../icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Footer"><a href="../privacy/">Privacy</a><a href="../support/">Support</a><a href="../uninstall/" aria-current="page">Uninstall</a></nav>
+  </footer>
+</body>
+</html>

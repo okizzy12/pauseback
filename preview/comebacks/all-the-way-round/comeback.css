@@ -1,0 +1,10 @@
+/* Everything else is set by comeback.js, piece by piece. */
+.round-sheet, .round-roll { position: absolute; display: block; pointer-events: none }
+.round-sheet { z-index: 5 }
+.round-under { z-index: 0 }
+.round-roll { left: 0; top: 0; z-index: 6; will-change: transform }
+.round-strip { position: absolute }
+.round-strip > i { left: 0; top: 0; rotate: none; visibility: visible }
+/* One layer for each piece is enough. The real title and popups get theirs back,
+   drawn afresh and sharp, when this stylesheet goes. */
+.slab h2, .slab .shot { will-change: auto }

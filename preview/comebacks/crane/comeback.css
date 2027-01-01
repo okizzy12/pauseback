@@ -1,0 +1,18 @@
+/* The machine is drawn on canvases; only the rails are elements. */
+.crane-sheet { position: absolute; pointer-events: none }
+.crane-rail {
+  position: absolute; top: 0; bottom: 0; width: var(--crane-rail); will-change: transform; border-radius: 1px;
+  background:
+    linear-gradient(90deg, #7d8aa6, #eef3fc 24%, #c3cddf 42%, #a3afc6 46%, #b9c4d8 78%, #6f7c99);
+  box-shadow: 2px 3px 6px #02082159;
+}
+/* Clamps that hold the rail down. */
+.crane-rail::before {
+  content: ""; position: absolute; inset: 0 -4px;
+  background: repeating-linear-gradient(transparent 0 58px, #5f6c8a 58px 59px, #dfe6f4 59px 61px, #aab6cc 61px 69px, #5f6c8a 69px 71px, transparent 71px 128px);
+}
+/* Drawn on each loose piece: the cut edge that turns away from the light. */
+.crane-edge { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100% }
+/* Uncovers a strip lengthwise. */
+.crane-wipe { position: absolute }
+.crane-wipe i { left: 0 !important; top: 0 !important; rotate: none !important; visibility: visible !important }

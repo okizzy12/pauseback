@@ -1,0 +1,3 @@
+.pump-canvas, .pump-shade { position: absolute; pointer-events: none }
+.pump-section { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+.pump-section:focus { outline: none }

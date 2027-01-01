@@ -512,10 +512,14 @@ function drawBulb() {
   g.save(); g.translate(bx, by); g.rotate(-bulb.a);
   g.fillStyle = blend(g, -11 * s, 0, 11 * s, 0, '#26386f', '#7f97cd', '#2c3f78', '#16244f'); g.beginPath(); g.roundRect(-11 * s, -38 * s, 22 * s, 24 * s, 4 * s); g.fill();
   g.strokeStyle = '#12204a88'; g.lineWidth = 1.5; for (const d of [-22, -18]) { g.beginPath(); g.moveTo(-10 * s, d * s); g.lineTo(10 * s, d * s); g.stroke(); }
-  const r = 21 * s, f = g.createRadialGradient(-r * .2, -r * .15, 1, 0, 4 * s, r * 1.15);
-  if (on) { f.addColorStop(0, '#ffffff'); f.addColorStop(.6, '#ffffff'); f.addColorStop(1, '#d3e4ff'); } else { f.addColorStop(0, '#c9d7f6'); f.addColorStop(.55, '#7d92c6'); f.addColorStop(1, '#3a4e88'); }
-  g.fillStyle = f; g.beginPath(); g.moveTo(-9 * s, -15 * s); g.bezierCurveTo(-10 * s, -8 * s, -r, -6 * s, -r, 7 * s); g.arc(0, 7 * s, r, Math.PI, 0, true); g.bezierCurveTo(r, -6 * s, 10 * s, -8 * s, 9 * s, -15 * s); g.closePath(); g.fill();
-  if (!on) { g.strokeStyle = '#eaf1ff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-5 * s, -12 * s); g.lineTo(-5 * s, 4 * s); g.lineTo(-2 * s, 0); g.lineTo(2 * s, 4 * s); g.lineTo(5 * s, 0); g.lineTo(5 * s, -12 * s); g.stroke(); }
+  const r = 21 * s, glass = () => { g.beginPath(); g.moveTo(-9 * s, -15 * s); g.bezierCurveTo(-10 * s, -8 * s, -r, -6 * s, -r, 7 * s); g.arc(0, 7 * s, r, Math.PI, 0, true); g.bezierCurveTo(r, -6 * s, 10 * s, -8 * s, 9 * s, -15 * s); g.closePath(); g.fill(); };
+  const fill = (...stops) => { const f = g.createRadialGradient(-r * .2, -r * .15, 1, 0, 4 * s, r * 1.15); stops.forEach(([t, c]) => f.addColorStop(t, c)); g.fillStyle = f; };
+  // Dead glass first, then its filament, then the light in it: as bright as the room is.
+  fill([0, '#5d6884'], [.5, '#353f5b'], [1, '#1b2340']); glass();
+  g.fillStyle = '#d5deef3a'; g.beginPath(); g.ellipse(-r * .42, -1 * s, r * .16, r * .36, .5, 0, TURN); g.fill();
+  const wire = (w, c) => { g.strokeStyle = c; g.lineWidth = w * s; g.beginPath(); g.moveTo(-5 * s, -12 * s); g.lineTo(-5 * s, 4 * s); g.lineTo(-2 * s, 0); g.lineTo(2 * s, 4 * s); g.lineTo(5 * s, 0); g.lineTo(5 * s, -12 * s); g.stroke(); };
+  wire(1.2, '#9aa6c0'); if (on > .02 && on < .6) wire(1.8, `rgba(225,236,255,${Math.min(1, on * 3)})`);
+  g.globalAlpha = Math.min(1, on ** 1.3 * 1.15); fill([0, '#ffffff'], [.6, '#ffffff'], [1, '#d3e4ff']); glass(); g.globalAlpha = 1;
   g.restore();
 }
 function cordEnds() { // Where the string starts and ends on the screen.
@@ -575,7 +579,7 @@ function draw() {
   const [lx, ly] = lamp(), x = px(lx, .42), y = py(ly, .42), reach = Math.max(W * .72, H * .98);
   g.setTransform(D, 0, 0, D, 0, 0);
   g.globalCompositeOperation = 'multiply';
-  if (strong < 1) { g.fillStyle = `rgb(${mix(38, 255, strong) | 0},${mix(52, 255, strong) | 0},${mix(112, 255, strong) | 0})`; g.fillRect(0, 0, W, H); }
+  if (strong < 1) { g.fillStyle = `rgb(${mix(20, 255, strong) | 0},${mix(28, 255, strong) | 0},${mix(66, 255, strong) | 0})`; g.fillRect(0, 0, W, H); }
   if (strong > 0) { g.globalAlpha = strong; const sy = .96; g.drawImage(glow, x - reach, y - reach * sy, reach * 2, reach * 2 * sy); g.fillStyle = '#3a4159'; if (x - reach > 0) g.fillRect(0, 0, x - reach, H); if (x + reach < W) g.fillRect(x + reach, 0, W, H); if (y + reach * sy < H) g.fillRect(Math.max(0, x - reach), y + reach * sy, Math.min(W, reach * 2), H); g.globalAlpha = 1; }
   g.globalCompositeOperation = 'source-over';
   if (strong < .5 && hatch.open <= .2) { // Light from behind the small door.
@@ -607,25 +611,32 @@ function ring(t) {
 function run() { if (!frame && seen && root) { before = 0; frame = requestAnimationFrame(tick); } }
 function tick(now) {
   frame = 0;
-  const dt = before ? Math.min(.04, (now - before) / 1000) : 1 / 60; before = now;
+  const dt = before ? Math.min(.04, (now - before) / 1000) : 1 / 60; passed = before ? Math.min(.5, (now - before) / 1000) : 1 / 60; before = now;
   const busy = advance(dt);
   draw();
   place();
   if ((busy || pending) && seen) frame = requestAnimationFrame(tick); else { before = 0; trim(W < 700 ? 16e6 : 45e6); }
 }
-// A bad connection: now and then the bulb dips, comes back, and dips again. Never
-// more than three dips in any second, and not at all with reduced motion.
+// A bad connection: now and then the bulb stutters and goes out, long enough to
+// leave the room dark, then struggles back. Each step is [seconds, brightness]. Never
+// more than three flashes in any second, and not at all with reduced motion.
 // Behind the wall nothing moves yet but the light.
 let covered = false, cover = null;
-let fault = { list: [], at: 0 };
-const DIPS = [[[.12, .25], [.3, 1], [.1, .5], [.5, 1]], [[.34, .12], [.4, .85], [.12, .2], [.6, 1]], [[.1, .55], [.5, 1]], [[.09, .3], [.33, 1], [.09, .3], [.34, .8], [.7, .1], [.3, 1]]];
-function flicker(dt) {
+let fault = { list: [], at: 0 }, passed = 0; // Real time, so that a slow computer is not left in the dark for longer.
+const DIPS = [
+  [[.09, .35], [.16, .9], [1.5, 0], [.12, .5], [.3, .12], [.9, 1]],
+  [[.1, .3], [.3, .85], [1, 0], [.5, 1]],
+  [[2.3, 0], [.1, .4], [.35, .05], [.8, 1]],
+  [[.5, .45], [.35, .2], [1.2, 0], [.7, .6], [.5, 1]]
+];
+const CRASH = [[.35, 1], [.08, .2], [.14, .8], [1.3, 0], [.12, .5], [.25, .1], [.6, 1]];
+function flicker() {
   if (!fault.list.length) return 1;
-  fault.at += dt;
+  fault.at += passed;
   while (fault.list.length && fault.at > fault.list[0][0]) { fault.at -= fault.list[0][0]; fault.list.shift(); if (audio && fault.list[0]?.[1] < .5) tone(1900, .012, .03, 'square', 900); }
   return fault.list[0]?.[1] ?? 1;
 }
-function failing() { later(900 + 3800 * Math.random(), () => { if (light && seen && !frozen && !still) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
+function failing() { later(1500 + 2600 * Math.random(), () => { if (light && seen && !frozen && !still && !fault.list.length) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
 function advance(dt) {
   let busy = false;
   if (!frozen && !covered) {
@@ -659,7 +670,7 @@ function advance(dt) {
   }
   for (const t of things) { const to = t.key === 'toggle' ? t.on : t.pick; if (t.knob !== to) { const d = dt * 6; t.knob = Math.abs(to - t.knob) < d ? to : t.knob + Math.sign(to - t.knob) * d; busy = true; } }
   if (hatch.open !== hatch.want) { const d = dt * 2.2; hatch.open = Math.abs(hatch.want - hatch.open) < d ? hatch.want : hatch.open + Math.sign(hatch.want - hatch.open) * d; busy = true; if (hatch.open === hatch.want && hatch.open) later(250, run); }
-  const lamp1 = light ? flicker(dt) : 0; if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 16 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 16; busy = true; }
+  const lamp1 = light ? flicker() : 0; if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 16 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 16; busy = true; }
   if (light && fault.list.length) busy = true;
   return busy || !!held || (!frozen && !covered && (sim.awake() || rope.quiet < 40));
 }
@@ -863,7 +874,7 @@ export function open(element, mend) {
     onLand(k) { // Everything inside jumps.
       bulb.v += (Math.random() < .5 ? -1 : 1) * 1.5 * k; bulb.tug = 1;
       for (const t of things) if (!t.hung && !t.b.held && t !== edge.t) { sim.wake(t.b); t.b.vy -= (45 + 75 * Math.random()) * Math.sqrt(u) * k; t.b.w += (Math.random() - .5) * .5 * k; }
-      fault = { at: 0, list: DIPS[1].map(d => [...d]) }; run();
+      fault = { at: 0, list: (k === 1 ? CRASH : DIPS[1]).map(d => [...d]) }; run();
     },
     onGone() { $('scene').inert = false; say('Pick something up'); if (document.activeElement === document.body && keys) view.focus({ preventScroll: true }); run(); }
   });
