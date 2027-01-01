@@ -2,6 +2,7 @@
 // a hurry, and the last of them is still coming to rest.
 import { wearRoom, wearWood } from './worn.js';
 import { putUp } from './front.js';
+import { visit } from './guest.js';
 import { solid, STEPS } from './solid.js';
 import { world, body, spot, inside, settle, STEP } from './physics.js';
 import { THINGS } from './things.js';
@@ -32,7 +33,7 @@ const WIDE = {
     ['spinner', 'F', .955, 0, 0, 2], ['bar4', 'F', .84, 88, 0, 2], ['floor2@.7', 'F', .03, 0, 0, 2]
   ],
   live: [['zero', 'F', .6, 46, 0, 2, { vx: 20, vy: 0, w: 1 }], ['letter-o@.92', 'F', .24, 0, 20, 0, { vx: 10, vy: 0, w: 2 }]],
-  edge: ['tape2', 'L1', .9, 0, 59], coil: [.415, .4], hatch: [.525, 138, 132], bulb: [.5, 128],
+  edge: ['tape2', 'L1', .9, 0, 59], coil: [.415, .4], hatch: [.5, 176, 150], bulb: [.5, 128],
   cable: [['R1', .6, -40], ['R1', -.04, -8], ['R1', -.1, 60], ['R2', .12, -60], ['R2', .02, -60], ['R2', -.03, -6], ['R2', -.05, 60], ['F', .67, -3], ['F', .47, -3]]
 };
 const TALL = {
@@ -41,20 +42,20 @@ const TALL = {
     ['iconsBox', 'L1', .24, 0, 0], ['icon3', 'L1', .25, 24, 12], ['cookies', 'L1', .76, 0, 0], ['letter-H@.8', 'L1', .62, -12, 62], ['letter-o@.8', 'L1', .8, 0, 62],
     ['picture@.8', 'R1', .17, -8, 0], ['video', 'R1', .65, -6, 0], ['toggle', 'R1', .6, 8, 110],
     ['speaker', 'L2', .17, 0, 0], ['floor2@.28', 'L2', .63, 0, 0], ['pause', 'L2', .53, -14, 4],
-    ['spinner@.8', 'R2', .16, 0, 0], ['download', 'R2', .62, 0, 0], ['play@.85', 'R2', .9, 0, 40],
+    ['spinner@.7', 'R2', .2, 0, 0], ['download', 'R2', .62, 0, 0], ['play@.85', 'R2', .9, 0, 40],
     ['lettersBox@.85', 'F', .1, 92, 0], ['letter-u@.85', 'F', .13, 80, 12], ['letter-w@.8', 'F', .23, 12, 0, 2],
-    ['window', 'F', .6, 64, 0, 1], ['icon2', 'F', .88, 8, 0, 1], ['icon1', 'F', .19, 12, 0, 1],
+    ['window', 'F', .72, 64, 0, 1], ['icon2', 'F', .88, 8, 0, 1], ['icon1', 'F', .19, 12, 0, 1],
     ['four@.72', 'F', .36, -26, 0], ['four2@.72', 'F', .66, 20, 0],
     ['crate@.8', 'F', .86, 0, 0], ['bar1@.8', 'F', .83, 12, 20], ['pointer@.8', 'F', .88, -10, 20], ['bar4', 'F', .84, 88, 0, 2]
   ],
   live: [['zero@.72', 'F', .445, 46, 0, 2, { vx: 15, vy: 0, w: 1 }]],
-  edge: ['tape2', 'L2', .93, 0, 0], coil: [.325, .33], hatch: [.44, 84, 150], bulb: [.72, 92],
+  edge: ['tape2', 'L2', .93, 0, 0], coil: [.325, .33], hatch: [.4, 106, 168], bulb: [.72, 92],
   cable: [['L2', .2, -90], ['L2', 1.04, -8], ['L2', 1.08, 44], ['F', .5, -3], ['F', .9, -3]]
 };
 
 const shapes = new Map(); let shapesAt = 0;
 let keys = false, host, root, view, g, life, mendIt, timers, frame, seen, still, audio, out, lastThud;
-let W, H, D, u, X0, X1, F, C, ex, ey, plan, sill, set, rim, glow, soft, mini;
+let W, H, D, u, X0, X1, F, C, ex, ey, plan, sill, set, rim, glow, soft;
 let sim, things, boards, rope, bulb, light, hatch, edge, rocker, held, chosen, frozen, left, before, clock, tune, video, hint, pending, drops, order, strong;
 const $ = name => root.querySelector('.cl-' + name);
 const later = (ms, run) => { const id = setTimeout(() => { timers.delete(id); run(); }, ms); timers.add(id); return id; };
@@ -340,7 +341,7 @@ function refit() {
   }
   for (const [o, b] of olds) if (o.pass?.size) b.pass = new Set([...o.pass].map(p => olds.get(p)).filter(Boolean));
   for (const n of rope.nodes) { [n.x, n.y] = move(n.x, n.y); n.ox = n.x; n.oy = n.y; }
-  rope.seg *= q; rope.quiet = rope.age = 0; [, edge.y] = move(edge.t.b.x, edge.y); order = mini = null;
+  rope.seg *= q; rope.quiet = rope.age = 0; [, edge.y] = move(edge.t.b.x, edge.y); order = null;
   paintRoom();
   if (still) rest();
 }
@@ -532,9 +533,8 @@ function drawHatch() {
   g.setTransform(D, 0, 0, D, 0, 0);
   g.fillStyle = '#0b174655'; g.beginPath(); g.roundRect(x0 - e + 2, y0 - e + 4, s + e * 2, s + e * 2, 5); g.fill();
   g.fillStyle = blend(g, 0, y0 - e, 0, y0 + s + e, '#9aa2b3', '#686f82'); g.beginPath(); g.roundRect(x0 - e, y0 - e, s + e * 2, s + e * 2, 5); g.fill();
-  if (hatch.open <= .2) { g.fillStyle = '#e8f0ff'; g.fillRect(x0, y0, s, s); } else {
-    g.fillStyle = '#0a1434'; g.fillRect(x0, y0, s, s);
-    if (mini) { const src = Math.min(mini.width, mini.height); g.drawImage(mini, (mini.width - src) / 2, 0, src, src, x0, y0, s, s); }
+  if (hatch.open <= .2) { g.fillStyle = '#02040c'; g.fillRect(x0, y0, s, s); } else {
+    g.fillStyle = '#02040c'; g.fillRect(x0, y0, s, s);
     g.fillStyle = blend(g, 0, y0, 0, y0 + s * .2, '#060f3890', '#060f3800'); g.fillRect(x0, y0, s, s * .2); g.fillStyle = blend(g, x0, 0, x0 + s * .14, 0, '#060f3890', '#060f3800'); g.fillRect(x0, y0, s * .14, s);
   }
   hatch.gap = [x0 + Math.cos(ease(open) * 118 * DEG) * s, y0, s];
@@ -582,7 +582,7 @@ function draw() {
   if (strong < 1) { g.fillStyle = `rgb(${mix(20, 255, strong) | 0},${mix(28, 255, strong) | 0},${mix(66, 255, strong) | 0})`; g.fillRect(0, 0, W, H); }
   if (strong > 0) { g.globalAlpha = strong; const sy = .96; g.drawImage(glow, x - reach, y - reach * sy, reach * 2, reach * 2 * sy); g.fillStyle = '#3a4159'; if (x - reach > 0) g.fillRect(0, 0, x - reach, H); if (x + reach < W) g.fillRect(x + reach, 0, W, H); if (y + reach * sy < H) g.fillRect(Math.max(0, x - reach), y + reach * sy, Math.min(W, reach * 2), H); g.globalAlpha = 1; }
   g.globalCompositeOperation = 'source-over';
-  if (strong < .5 && hatch.open <= .2) { // Light from behind the small door.
+  if (strong < .5 && hatch.open <= .2) { // Light behind the small door.
     const [hx, hy, hs] = hatch.gap, end = px(hatch.x, 1) + hs / 2;
     g.fillStyle = '#eaf2ff'; g.fillRect(hx, hy, Math.max(1.5, end - hx), hs);
     g.globalCompositeOperation = 'lighter'; const r = hs * .5; g.save(); g.translate(end, hy + hs / 2); g.scale(.5, 1); const f = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.3); f.addColorStop(0, '#8fb4ff66'); f.addColorStop(1, '#8fb4ff00'); g.fillStyle = f; g.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6); g.restore();
@@ -599,7 +599,6 @@ function draw() {
   drawBulb();
   if (chosen && keys && document.activeElement === view) ring(chosen);
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(door, 0, 0);
-  if (hatch.open > 0) { mini ??= canvas(220, 220); const m = mini.getContext('2d'), src = Math.min(X1 - X0, F) * D; m.drawImage(view, (W * D - src) / 2, 0, src, src, 0, 0, 220, 220); }
 }
 function ring(t) {
   const b = t.b, m = 9, k = t.z - t.half, x = px(b.l, k) - m, y = py(b.t, k) - m, w = px(b.r, k) + m - x, h = py(b.d, k) + m - y;
@@ -613,7 +612,8 @@ function tick(now) {
   frame = 0;
   const dt = before ? Math.min(.04, (now - before) / 1000) : 1 / 60; passed = before ? Math.min(.5, (now - before) / 1000) : 1 / 60; before = now;
   const busy = advance(dt);
-  draw();
+  // Nothing of the closet can be seen behind the curtain.
+  if (!guest?.covers) draw(); else if (!busy) later(300, run);
   place();
   if ((busy || pending) && seen) frame = requestAnimationFrame(tick); else { before = 0; trim(W < 700 ? 16e6 : 45e6); }
 }
@@ -636,7 +636,7 @@ function flicker() {
   while (fault.list.length && fault.at > fault.list[0][0]) { fault.at -= fault.list[0][0]; fault.list.shift(); if (audio && fault.list[0]?.[1] < .5) tone(1900, .012, .03, 'square', 900); }
   return fault.list[0]?.[1] ?? 1;
 }
-function failing() { later(1500 + 2600 * Math.random(), () => { if (light && seen && !frozen && !still && !fault.list.length) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
+function failing() { later(1500 + 2600 * Math.random(), () => { if (light && seen && !frozen && !still && !guest && !fault.list.length) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
 function advance(dt) {
   let busy = false;
   if (!frozen && !covered) {
@@ -664,7 +664,6 @@ function advance(dt) {
       const want = t.fly ? t.z : t.b.held ? NEAR : depth(t);
       if (Math.abs(want - t.z) > .002) { t.z = mix(t.z, want, 1 - Math.exp(-dt * 13)); busy = true; } else t.z = want;
       if (t.bob) { t.bobt += dt; t.bob = Math.exp(-t.bobt * 4.5) * Math.cos(t.bobt * 26); if (t.bobt > .9) t.bob = 0; busy = true; }
-      if (t.fly) busy = flying(t, dt) || busy;
     }
     for (const t of things) if (t.hung && t.b.held) unhang(t);
   }
@@ -729,24 +728,36 @@ function playing(dt) {
   return true;
 }
 // Into the small door, and out of the ceiling.
-function swallow(t) {
-  if (frozen || !hatch.want || hatch.open < .9 || t.hung) return false;
-  const [x, y] = centre(t), sx = px(x, t.z), sy = py(y, t.z), hx = px(hatch.x, 1), hy = py(hatch.y, 1), s = hatch.size * near(1) * .62;
-  if (Math.abs(sx - hx) > s || Math.abs(sy - hy) > s) return false;
-  sim.remove(t.b); t.fly = { at: 0, x, y, z: t.z, size: 1 }; t.b.held = 'fly'; say('');
-  return true;
+// Someone lives behind the small door.
+let guest = null;
+function openHatch() {
+  if (guest || hatch.want) return;
+  wake(); if (held) drop(false); if (frozen) return;
+  light = 1; fault.list = []; $('cord').setAttribute('aria-pressed', 'true'); hatch.want = 1; click(.7); say(''); $('hatch').setAttribute('aria-expanded', 'true'); $('scene').inert = true;
+  if (still) rest();
+  guest = visit(root, {
+    later, still,
+    place() { const s = hatch.size * near(1); return { hole: { x: px(hatch.x, 1) - s / 2, y: py(hatch.y, 1) - s / 2, size: s }, floor: F }; },
+    jolt(k) { shakeRoom(k * 11); hop(k * .8); run(); },
+    hide() { covered = true; },
+    done() { const b = root?.querySelector('.cl-blind'); if (b && document.activeElement === document.body && keys) b.focus({ preventScroll: true }); },
+    sound: {
+      // Under the voice, something much bigger: a rumble that opens and closes with the syllables.
+      growl(ms, k = .5) { for (let at = 0; at < ms; at += 150) later(at, () => { const f = 46 + 10 * Math.random(); tone(f, .55 + .3 * k, .2, 'sawtooth', f * .8); tone(f * 2.02, .2, .17, 'square', f * 1.5); }); },
+      breath() { for (const [at, f] of [[0, 62], [900, 48]]) later(at, () => tone(f, .2, .75, 'sawtooth', f * .72)); },
+      creak: () => tone(210, .08, .8, 'sawtooth', 96),
+      stomp: k => { tone(66, .9 * k, .42, 'sine', 26); tone(120, .35 * k, .12, 'square', 44); },
+      pip: high => tone(620 + high * 2, .07, .09, 'triangle', 980 + high * 3), squeak: () => tone(1150, .07, .12, 'sine', 1720), zip: () => tone(240, .12, .5, 'sawtooth', 1100)
+    }
+  });
+  run();
 }
-function flying(t, dt) {
-  const f = t.fly; f.at = Math.min(1, f.at + dt * (still ? 99 : 2.6));
-  const e = ease(f.at), b = t.b;
-  b.x = mix(f.x, hatch.x, e) ; b.y = mix(f.y, hatch.y, e); t.z = mix(f.z, .96, e); t.size = mix(1, .12, e); b.a += dt * 3;
-  if (f.at < 1) return true;
-  t.fly = null; t.size = 1; t.z = MAIN; b.held = false; b.layer = 1; b.pass = null; b.asleep = false; b.rest = 0;
-  b.x = mix(X0, X1, .5) + (Math.random() - .5) * 110 * u; b.y = C - 120 * u; b.vx = (Math.random() - .5) * 60; b.vy = 80; b.w = (Math.random() - .5) * 4;
-  settle(b); sim.add(b); if (still) rest();
-  return true;
+const shakeRoom = power => { if (!still) $('scene').animate([0, 1, -.7, .5, -.3, .15, 0].map((t, i) => ({ transform: `translate(${(i % 2 ? .4 : -.4) * t * power}px, ${t * power}px)` })), { duration: 380 }); };
+// Everything that stands about jumps.
+function hop(k) {
+  bulb.v += (Math.random() < .5 ? -1 : 1) * 1.5 * k; bulb.tug = 1;
+  for (const t of things) if (!t.hung && !t.b.held && !(t === edge.t && edge.at)) { sim.wake(t.b); t.b.vy -= (45 + 75 * Math.random()) * Math.sqrt(u) * k; t.b.w += (Math.random() - .5) * .5 * k; }
 }
-function openHatch() { wake(); hatch.want = hatch.want ? 0 : 1; click(.7); $('hatch').setAttribute('aria-expanded', String(!!hatch.want)); say(hatch.want ? 'Put something in' : ''); if (still) rest(); run(); }
 function pullCord() { wake(); light = light ? 0 : 1; bulb.tug = 1; if (!still && !frozen) bulb.v += .35; click(light ? 1.15 : .8); $('cord').setAttribute('aria-pressed', String(!!light)); said(light ? 'Light on' : 'Light off'); if (still) { strong = light; bulb.tug = 0; } run(); }
 
 /* Picking up. */
@@ -790,7 +801,7 @@ function drop(throwIt = true) {
   held = null; b.held = false; root.classList.remove('cl-holding'); view.style.cursor = '';
   const fast = Math.hypot(b.vx, b.vy), most = throwIt ? 1500 : 200; if (fast > most) { b.vx *= most / fast; b.vy *= most / fast; }
   if (t.key === 'coil' && Math.abs(b.x - hatch.coil.x) < 46 * u && Math.abs(b.t - hatch.coil.y) < 50 * u) { b.layer = 2; hang(t); }
-  else if (!swallow(t)) {
+  else {
     b.pass ??= new Set();
     for (const o of Object.values(boards)) { const s = o.body; if (b.l > s.r || b.r < s.l || b.t > s.d || b.d < s.t) continue; if (b.y < s.t && b.d - s.t < Math.min(44 * u, (b.d - b.t) * .4)) continue; b.pass.add(s); }
   }
@@ -835,7 +846,7 @@ function place() { // The string can be pressed wherever it swings to.
 }
 
 function build(opening) {
-  measure(); held = null; chosen = null; frozen = false; tune = null; video = 0; rocker = null; clock = 0; left = 0; order = mini = null; strong = light ? 1 : 0;
+  measure(); held = null; chosen = null; frozen = false; tune = null; video = 0; rocker = null; clock = 0; left = 0; order = null; strong = light ? 1 : 0;
   root.classList.remove('cl-holding'); view.style.cursor = ''; $('hatch').setAttribute('aria-expanded', 'false'); if (!opening) say('');
   if (audio) out.gain.setTargetAtTime(.5, audio.currentTime, .02);
   furnish(); paintRoom(); if (!glow) paintLight();
@@ -850,7 +861,7 @@ function build(opening) {
 export function open(element, mend) {
   if (root) close();
   clearTimeout(idle);
-  host = element; mendIt = mend; life = new AbortController(); timers = new Set(); still = calm.matches; frame = 0; seen = true; lastThud = 0; light = 1; mini = null; hint = 0;
+  host = element; mendIt = mend; life = new AbortController(); timers = new Set(); still = calm.matches; frame = 0; seen = true; lastThud = 0; light = 1; hint = 0;
   root = document.createElement('div');
   root.className = 'cl-stage';
   root.innerHTML = `
@@ -872,8 +883,7 @@ export function open(element, mend) {
     },
     onFall() { covered = false; run(); },
     onLand(k) { // Everything inside jumps.
-      bulb.v += (Math.random() < .5 ? -1 : 1) * 1.5 * k; bulb.tug = 1;
-      for (const t of things) if (!t.hung && !t.b.held && t !== edge.t) { sim.wake(t.b); t.b.vy -= (45 + 75 * Math.random()) * Math.sqrt(u) * k; t.b.w += (Math.random() - .5) * .5 * k; }
+      hop(k);
       fault = { at: 0, list: (k === 1 ? CRASH : DIPS[1]).map(d => [...d]) }; run();
     },
     onGone() { $('scene').inert = false; say('Pick something up'); if (document.activeElement === document.body && keys) view.focus({ preventScroll: true }); run(); }
@@ -941,7 +951,7 @@ export function open(element, mend) {
     const now = inView && !document.hidden;
     if (now === seen) return;
     seen = now;
-    if (!seen) { cancelAnimationFrame(frame); frame = 0; if (held) drop(false); finger = null; rope.hold = null; audio?.suspend().catch(() => {}); } else { if (audio) audio.resume().catch(() => {}); run(); }
+    if (!seen) { cancelAnimationFrame(frame); frame = 0; if (held) drop(false); finger = null; rope.hold = null; guest?.hush(); audio?.suspend().catch(() => {}); } else { if (audio) audio.resume().catch(() => {}); run(); }
   };
   on(document, 'visibilitychange', watch);
   const eyes = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; watch(); });
@@ -950,7 +960,7 @@ export function open(element, mend) {
   const size = new ResizeObserver(() => {
     if (!root || (root.clientWidth === W && root.clientHeight === H)) return;
     clearTimeout(sizing); timers.delete(sizing);
-    sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); if (cover.up) cover.paint({ W, F, tall: plan === TALL }); run(); });
+    sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); if (cover.up) cover.paint({ W, F, tall: plan === TALL }); guest?.resize(); run(); });
   });
   fault = { at: 0, list: still ? [] : DIPS[1].map(d => [...d]) }; if (!still) failing();
   size.observe(root);
@@ -959,11 +969,12 @@ export function open(element, mend) {
 }
 export function close() {
   if (!root) return;
+  guest?.stop(); guest = null;
   life.abort(); cancelAnimationFrame(frame); frame = 0;
   for (const id of timers) clearTimeout(id);
   audio?.close().catch(() => {}); audio = out = null;
   for (const s of shapes.values()) for (const one of [s, s.backing, s.facing]) one?.cache.clear();
   root.remove(); host.textContent = '';
   covered = false; cover = null;
-  root = view = g = host = set = rim = door = mini = sim = things = boards = rope = held = chosen = order = tune = null;
+  root = view = g = host = set = rim = door = sim = things = boards = rope = held = chosen = order = tune = null;
 }

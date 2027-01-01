@@ -37,3 +37,19 @@
 .cl-knob::before { content: ""; position: absolute; z-index: -1; right: calc(-4px * var(--k)); top: calc(-19px * var(--k)); width: calc(25px * var(--k)); height: calc(62px * var(--k)); border-radius: calc(7px * var(--k)); background: linear-gradient(100deg, #c2c9d7, #6d758a); box-shadow: 0 2px 5px #050a1c90 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .cl-door:enabled:hover .cl-knob { rotate: 9deg; transition: rotate .15s } }
 .cl-puff { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none; margin-bottom: var(--sill); background: radial-gradient(closest-side, #b9c0cec0, #98a0b270 50%, transparent) }
+
+/* The one who lives behind the small door. */
+.cl-guest { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.cl-shout { position: absolute; z-index: 7; left: 50%; top: 15%; width: max-content; max-width: 92%; margin: 0; transform: translateX(-50%); pointer-events: none; text-align: center; text-wrap: balance; line-height: 1 }
+.cl-shout:empty { display: none }
+/* A speech bubble, and a jagged one for the loud parts. */
+.cl-deep { max-width: min(80%, 30rem); padding: 1.1rem 1.7rem 1.2rem; transform: translateX(-50%) rotate(-2deg); border-radius: 34px; color: #101a3d; background: #fff; font-size: clamp(1.35rem, 3.1vw, 2.5rem); font-weight: 900; letter-spacing: -.025em; line-height: 1.08; filter: drop-shadow(0 8px 14px #02061899) }
+.cl-deep::after { content: ""; position: absolute; left: 48%; top: calc(100% - 10px); width: 40px; height: 62px; background: inherit; clip-path: polygon(0 0, 100% 0, 42% 100%) }
+.cl-large { padding: 2.6rem 3.4rem 2.7rem; border-radius: 0; background: none; font-size: clamp(2.3rem, 6.4vw, 5.2rem) }
+.cl-large::after { z-index: -1; inset: 0; left: 0; top: 0; width: auto; height: auto; rotate: 0deg; background: #fff; clip-path: polygon(0 34%, 9% 29%, 3% 9%, 17% 17%, 24% 0, 34% 13%, 47% 1%, 55% 13%, 70% 0, 74% 15%, 92% 6%, 88% 24%, 100% 31%, 92% 44%, 100% 56%, 91% 62%, 99% 79%, 84% 78%, 86% 97%, 70% 86%, 52% 126%, 46% 87%, 35% 99%, 29% 85%, 11% 95%, 14% 77%, 0 76%, 8% 57%) }
+.cl-small { padding: .4rem .8rem; border-radius: 99px; color: #14256a; background: #fff; font-size: 1.05rem; font-weight: 700; box-shadow: 0 4px 12px #04081c80 }
+.cl-stage .cl-blind { position: absolute; z-index: 2; inset: 0 0 auto; padding: 0; border: 0; border-radius: 0; cursor: pointer; transform: translateY(-101%); -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(#04081c66, transparent 12% 90%, #04081c55), repeating-linear-gradient(90deg, #1c3aa8 0 2.5%, #2b55dc 5%, #2348c4 7.5%, #17318f 10%); box-shadow: 0 10px 24px #02061880 }
+.cl-stage .cl-blind:disabled { cursor: default; background-color: transparent }
+.cl-blind i { position: absolute; inset: auto 0 0; height: 16px; background: linear-gradient(#e7edfa, #a8b5d3 55%, #6f7da0) }
+.cl-closed { position: absolute; left: 50%; top: 38%; translate: -50% -50%; rotate: -4deg; padding: .5rem 1.4rem; border-radius: 10px; color: #1b2956; background: linear-gradient(#f4f7fd, #ccd5e8); font-size: clamp(1.6rem, 5vw, 3rem); font-weight: 850; letter-spacing: .02em; box-shadow: 0 6px 14px #02061880, inset 0 0 0 4px #1b295626 }
