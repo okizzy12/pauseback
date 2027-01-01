@@ -73,7 +73,6 @@ const cuts = desk.querySelector('.cuts');
 const clip = desk.querySelector('.clip');
 const voice = clip.querySelector('.voice');
 const pen = voice.getContext('2d');
-const hint = clip.querySelector('.hint');
 const pane = desk.querySelector('.pane');
 const story = desk.querySelector('.story p');
 const states = desk.querySelectorAll('.state');
@@ -252,7 +251,7 @@ function drawVideo() {
   const inset = voice.offsetLeft;
   for (let i = 0; (i + 1) * pitch <= wide; i++) {
     const x = i * pitch;
-    const loud = Math.max(3, tall * samples[(i * 7 + 130) % samples.length]);
+    const loud = Math.max(3, tall * Math.min(1, 1.3 * samples[(i * 7 + 130) % samples.length]));
     pen.fillStyle = px(now) >= px(score.start) + inset + x ? '#0a45f5' : '#9dbcff';
     pen.beginPath();
     pen.roundRect(x, (tall - loud) / 2, bar, loud, bar / 2);
@@ -323,7 +322,6 @@ function move(event) {
   const delta = (event.clientX - drag.x) / scale;
   if (Math.abs(event.clientX - drag.x) < 4 && !drag.moved) return;
   drag.moved = true;
-  hint.hidden = true;
   if (drag.resize) edit(drag.start, drag.length + delta);
   else edit(drag.start + delta, drag.length);
 }
@@ -373,7 +371,6 @@ clip.addEventListener('keydown', event => {
   if (event.shiftKey) edit(start, next);
   else edit(next, length);
   if (score.start !== start || score.length !== length) {
-    hint.hidden = true;
     settle();
   }
 });
