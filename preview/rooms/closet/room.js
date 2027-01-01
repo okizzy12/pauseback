@@ -534,7 +534,7 @@ function drawHatch() {
   g.fillStyle = '#0b174655'; g.beginPath(); g.roundRect(x0 - e + 2, y0 - e + 4, s + e * 2, s + e * 2, 5); g.fill();
   g.fillStyle = blend(g, 0, y0 - e, 0, y0 + s + e, '#9aa2b3', '#686f82'); g.beginPath(); g.roundRect(x0 - e, y0 - e, s + e * 2, s + e * 2, 5); g.fill();
   if (hatch.open <= .2) { g.fillStyle = '#02040c'; g.fillRect(x0, y0, s, s); } else {
-    g.fillStyle = '#02040c'; g.fillRect(x0, y0, s, s);
+    g.fillStyle = '#02040c'; g.fillRect(x0, y0, s, s); guest?.paintInside(g, D); g.setTransform(D, 0, 0, D, 0, 0);
     g.fillStyle = blend(g, 0, y0, 0, y0 + s * .2, '#060f3890', '#060f3800'); g.fillRect(x0, y0, s, s * .2); g.fillStyle = blend(g, x0, 0, x0 + s * .14, 0, '#060f3890', '#060f3800'); g.fillRect(x0, y0, s * .14, s);
   }
   hatch.gap = [x0 + Math.cos(ease(open) * 118 * DEG) * s, y0, s];
@@ -611,7 +611,7 @@ function run() { if (!frame && seen && root) { before = 0; frame = requestAnimat
 function tick(now) {
   frame = 0;
   const dt = before ? Math.min(.04, (now - before) / 1000) : 1 / 60; passed = before ? Math.min(.5, (now - before) / 1000) : 1 / 60; before = now;
-  const busy = advance(dt);
+  const busy = advance(dt) || Boolean(guest?.indoors);
   // Nothing of the closet can be seen behind the curtain.
   if (!guest?.covers) draw(); else if (!busy) later(300, run);
   place();
@@ -728,6 +728,20 @@ function playing(dt) {
   return true;
 }
 // Into the small door, and out of the ceiling.
+// The recordings, fetched when the closet opens and played through the same output as
+// every other sound, so that they stop with it.
+const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay', 'small-no', 'small-still', 'small-day', 'small-NO', 'small-button'];
+// Trying voices out: ?voice=growler-deep&tiny=tiny-pip picks another pair.
+const chosenVoice = new URLSearchParams(location.search), BIG = chosenVoice.get('voice') ?? 'giant-deep', TINY = chosenVoice.get('tiny') ?? 'tiny-squeak';
+const recordings = new Map();
+function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name.startsWith('small') ? TINY : BIG}/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
+// Resolves when the line has been said, or at once if it cannot be.
+async function voice(name) {
+  const data = await recordings.get(name); if (!data || !audio) return;
+  const heard = audio, sound = await heard.decodeAudioData(data.slice(0)).catch(() => null); if (!sound || audio !== heard) return;
+  const player = heard.createBufferSource(); player.buffer = sound; player.connect(heard.destination); player.start();
+  await new Promise(done => later(sound.duration * 1000, done));
+}
 // Someone lives behind the small door.
 let guest = null;
 function openHatch() {
@@ -736,23 +750,32 @@ function openHatch() {
   light = 1; fault.list = []; $('cord').setAttribute('aria-pressed', 'true'); hatch.want = 1; click(.7); say(''); $('hatch').setAttribute('aria-expanded', 'true'); $('scene').inert = true;
   if (still) rest();
   guest = visit(root, {
-    later, still,
-    place() { const s = hatch.size * near(1); return { hole: { x: px(hatch.x, 1) - s / 2, y: py(hatch.y, 1) - s / 2, size: s }, floor: F }; },
+    later, still, voice,
+    place() { const s = hatch.size * near(1); return { left: X0, hole: { x: px(hatch.x, 1) - s / 2, y: py(hatch.y, 1) - s / 2, size: s }, floor: F }; },
+    clear: clearDoor,
     jolt(k) { shakeRoom(k * 11); hop(k * .8); run(); },
     hide() { covered = true; },
     done() { const b = root?.querySelector('.cl-blind'); if (b && document.activeElement === document.body && keys) b.focus({ preventScroll: true }); },
     sound: {
-      // Under the voice, something much bigger: a rumble that opens and closes with the syllables.
-      growl(ms, k = .5) { for (let at = 0; at < ms; at += 150) later(at, () => { const f = 46 + 10 * Math.random(); tone(f, .55 + .3 * k, .2, 'sawtooth', f * .8); tone(f * 2.02, .2, .17, 'square', f * 1.5); }); },
-      breath() { for (const [at, f] of [[0, 62], [900, 48]]) later(at, () => tone(f, .2, .75, 'sawtooth', f * .72)); },
-      creak: () => tone(210, .08, .8, 'sawtooth', 96),
-      stomp: k => { tone(66, .9 * k, .42, 'sine', 26); tone(120, .35 * k, .12, 'square', 44); },
-      pip: high => tone(620 + high * 2, .07, .09, 'triangle', 980 + high * 3), squeak: () => tone(1150, .07, .12, 'sine', 1720), zip: () => tone(240, .12, .5, 'sawtooth', 1100)
+      breath() { for (const [at, f] of [[0, 62], [900, 48]]) later(at, () => tone(f, .12, .75, 'sawtooth', f * .72)); },
+      creak: () => tone(210, .05, .8, 'sawtooth', 96),
+      stomp: k => { tone(66, .8 * k, .42, 'sine', 26); tone(120, .12 * k, .1, 'triangle', 44); },
+      scrape: () => { for (const at of [0, 90, 180]) later(at, () => tone(95 + 30 * Math.random(), .035, .1, 'sawtooth', 70)); },
+      step: (k = .5) => tone(190, .07 * k + .02, .05, 'sine', 120), pip: high => tone(430 + high, .025, .08, 'sine', 640 + high), zip: () => tone(240, .035, .4, 'triangle', 900)
     }
   });
   run();
 }
 const shakeRoom = power => { if (!still) $('scene').animate([0, 1, -.7, .5, -.3, .15, 0].map((t, i) => ({ transform: `translate(${(i % 2 ? .4 : -.4) * t * power}px, ${t * power}px)` })), { duration: 380 }); };
+// Whatever is piled up in front of the small door is blown out of the way.
+function clearDoor(k) {
+  let blocked = 0; const s = hatch.size * near(1) * .5, hx = px(hatch.x, 1), hy = py(hatch.y, 1);
+  for (const t of things) {
+    const b = t.b, z = t.z; if (t.hung || b.held || px(b.r, z) < hx - s || px(b.l, z) > hx + s || py(b.d, z) < hy - s || py(b.t, z) > hy + s) continue;
+    const way = Math.sign(px(b.x, z) - hx) || 1; blocked++; sim.wakeNear(b, 6); b.vx = way * (380 + 260 * Math.random()) * u * (.6 + k); b.vy = -(260 + 220 * Math.random()) * u * (.6 + k); b.w += way * (2 + 3 * Math.random());
+  }
+  run(); return blocked;
+}
 // Everything that stands about jumps.
 function hop(k) {
   bulb.v += (Math.random() < .5 ? -1 : 1) * 1.5 * k; bulb.tug = 1;
@@ -873,13 +896,13 @@ export function open(element, mend) {
   view = $('view');
   build(true); draw(); place();
   // The closet is behind a wall, until someone tries the door.
-  covered = true; $('scene').inert = true; say('Open the door');
+  covered = true; $('scene').inert = true; say('Open the door'); fetchVoices();
   cover = putUp(root, {
     later, still, say,
     sound: {
-      wake, rattle: () => { for (const d of [0, .07, .15]) later(d * 1000, () => { tone(310, .16, .05, 'square', 150); tone(1250, .05, .03, 'triangle', 700); }); },
-      creak: (k = 1) => tone(180 * k, .09, .55, 'sawtooth', 92 * k), squeak: () => tone(620, .05, .42, 'triangle', 860),
-      slam: k => { boom(); tone(74, .8 * k, .5, 'sine', 30); tone(210, .3 * k, .16, 'square', 60); }
+      wake, rattle: () => { for (const d of [0, .07, .15]) later(d * 1000, () => { tone(310, .05, .05, 'triangle', 150); tone(1250, .02, .03, 'triangle', 700); }); },
+      creak: (k = 1) => tone(180 * k, .035, .55, 'sawtooth', 92 * k), squeak: () => tone(620, .025, .42, 'triangle', 860),
+      slam: k => { tone(74, .55 * k, .5, 'sine', 30); tone(150, .14 * k, .14, 'triangle', 50); }
     },
     onFall() { covered = false; run(); },
     onLand(k) { // Everything inside jumps.
@@ -951,7 +974,7 @@ export function open(element, mend) {
     const now = inView && !document.hidden;
     if (now === seen) return;
     seen = now;
-    if (!seen) { cancelAnimationFrame(frame); frame = 0; if (held) drop(false); finger = null; rope.hold = null; guest?.hush(); audio?.suspend().catch(() => {}); } else { if (audio) audio.resume().catch(() => {}); run(); }
+    if (!seen) { cancelAnimationFrame(frame); frame = 0; if (held) drop(false); finger = null; rope.hold = null; audio?.suspend().catch(() => {}); } else { if (audio) audio.resume().catch(() => {}); run(); }
   };
   on(document, 'visibilitychange', watch);
   const eyes = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; watch(); });

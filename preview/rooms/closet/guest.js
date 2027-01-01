@@ -4,19 +4,9 @@
 // over but for its headphones, with two black beads for eyes, and pulls the curtain.
 const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* Its voice: the computer's own, far too deep, and then not deep at all. */
-function pick(deep) {
-  const all = (window.speechSynthesis?.getVoices() ?? []).filter(v => /^en/i.test(v.lang) && v.localService), by = names => names.map(n => all.find(v => v.name.startsWith(n))).find(Boolean);
-  return by(deep ? ['Daniel', 'Alex', 'Fred', 'Ralph', 'Microsoft David', 'Microsoft Mark', 'Arthur'] : ['Samantha', 'Karen', 'Microsoft Zira', 'Tessa', 'Moira']) ?? all[0];
-}
-function speak(words, deep) {
-  return new Promise(done => {
-    const engine = window.speechSynthesis, voice = pick(deep);
-    if (!engine || !voice) return done(false);
-    const line = new SpeechSynthesisUtterance(words); line.voice = voice; line.lang = voice.lang; line.pitch = deep ? 0 : 2; line.rate = deep ? .86 : 1.25; line.volume = deep ? 1 : .8;
-    line.onend = () => done(true); line.onerror = () => done(false); setTimeout(() => done(true), 5000); engine.speak(line);
-  });
-}
+// Each line is a recording, played the moment its bubble appears.
+const LINES = { 'HEY!': 'hey', 'HOW’D YOU GET IN HERE?': 'how', 'GET OUT!': 'get-out', 'FINE.': 'fine', 'I’LL KICK YOU OUT MYSELF!': 'kick',
+  'out.': 'small-out', 'and stay out.': 'small-stay', 'no.': 'small-no', 'still no.': 'small-still', 'i can do this all day.': 'small-day', 'NO.': 'small-NO', 'there is a button. down there.': 'small-button' };
 
 export function visit(stage, api) {
   const { later, still, sound } = api;
@@ -24,17 +14,19 @@ export function visit(stage, api) {
   canvas.className = 'cl-guest'; says.className = 'cl-shout'; says.setAttribute('role', 'status');
   blind.className = 'cl-blind'; blind.type = 'button'; blind.hidden = true; blind.setAttribute('aria-label', 'Curtain. Pull it up'); blind.innerHTML = '<span class="cl-closed">CLOSED</span><i></i>';
   stage.append(canvas, blind, says);
-  const c = canvas.getContext('2d');
-  let gone = false, frame = 0, before = 0, W, H, D, hole, floor, size;
+  const own = canvas.getContext('2d'); let c = own;
+  let gone = false, frame = 0, before = 0, W, H, D, hole, floor, left, size;
   // Behind the door: how hard the one round the corner is shouting, and the jolt of its steps.
   const corner = { on: false, rage: 0, bob: 0 };
-  const it = { on: false, x: 0, y: 0, squash: 0, sv: 0, lid: 1, want: 1, blink: 0, tx: 0, ty: 0, lx: 0, ly: 0, cross: 0, wantCross: 0, turn: 0, jump: null, inside: false, k: 1, wantK: 1, hang: false, pose: 'idle', l: null, r: null, lift: 0, wantLift: 0, walk: null, step: 0 };
-  const cord = { on: false, drop: 0, x: 0, swing: 0, v: 0 }, curtain = { at: 0, v: 0, lift: 0 };
+  const it = { on: false, x: 0, y: 0, squash: 0, sv: 0, lid: 1, want: 1, blink: 0, tx: 0, ty: 0, lx: 0, ly: 0, cross: 0, wantCross: 0, turn: 0, jump: null, inside: false, k: 1, wantK: 1, lean: 0, wantLean: 0, grip: false, pose: 'idle', l: null, r: null, lift: 0, wantLift: 0, walk: null, step: 0 };
+  const cord = { on: false, drop: 0, x: 0, swing: 0, v: 0, hx: 0, hy: 0 }, curtain = { at: 0, v: 0, lift: 0, falling: null };
+  // A box to stand on. Dragged along by its left side, while `held`.
+  const crate = { on: false, x: 0, high: 0, held: false, tilt: 0 };
   const wait = ms => new Promise(done => later(ms, () => { if (!gone) done(); }));
 
   function measure() {
     W = stage.clientWidth; H = stage.clientHeight; D = Math.min(2, devicePixelRatio || 1); canvas.width = W * D; canvas.height = H * D;
-    ({ hole, floor } = api.place()); size = clamp(Math.min(W, H) * .095, 40, 74); cord.x = W * (W < 700 ? .3 : .34);
+    ({ hole, floor, left } = api.place()); size = clamp(Math.min(W, H) * .095, 40, 74); cord.x = W * (W < 700 ? .46 : .36); crate.high = size * .62;
     blind.style.height = floor + 'px';
   }
   // A short passage that turns off to the right, with a light on round there.
@@ -57,18 +49,18 @@ export function visit(stage, api) {
   /* Drawing. */
   // One flat blue all over, two black beads for eyes, and white headphones too big for it.
   // Drawn on a sheet of 200 by 240 with its feet at 230, as it was picked.
-  const BLUE = '#5b8df6', PAPER = 1.5 / 221;
+  const BLUE = '#5b8df6', PAPER = 1.5 / 221, GRIP = 242 * PAPER; // From its feet to its hands, at full stretch.
   const HEAD = new Path2D('M100 30C132 30 149 52 158 82C169 120 150 148 100 148C50 148 31 120 42 82C51 52 68 30 100 30Z'), CURL = new Path2D('M93 40C86 26 90 11 103 9C113 8 117 17 111 21C106 24 106 31 110 40Z');
   const MIDDLE = new Path2D('M100 136C118 136 123 148 125 162C127 174 132 182 130 194C128 207 115 211 100 211C85 211 72 207 70 194C68 182 73 174 75 162C77 148 82 136 100 136Z'), BAND = new Path2D('M40 92C42 50 66 29 100 29C134 29 158 50 160 92');
   // An arm is a bend from the shoulder to the hand. These are left arms; right ones mirror them.
-  const ARM = { down: [60, 156, 55, 164, 55, 196], hip: [50, 149, 20, 184, 75, 190], out: [66, 156, 46, 158, 22, 160], up: [46, 162, 8, 142, 6, 84], hang: [14, 158, 18, -6, 95, -12] };
-  const POSE = { idle: ['down', 'down'], hips: ['hip', 'hip'], point: ['hip', 'out'], up: ['up', 'up'], hang: ['hang', 'hang'] };
+  const ARM = { down: [60, 156, 55, 164, 55, 196], hip: [50, 149, 20, 184, 75, 190], out: [66, 156, 46, 158, 22, 160], up: [46, 162, 8, 142, 6, 84], reach: [14, 158, 18, -6, 95, -12], pull: [22, 164, 14, 60, 92, 34], across: [76, 172, 112, 178, 156, 166] };
+  const POSE = { idle: ['down', 'down'], hips: ['hip', 'hip'], point: ['hip', 'out'], up: ['up', 'up'], reach: ['reach', 'reach'], pull: ['pull', 'pull'], drag: ['out', 'across'] };
   function body() {
     const k = size * it.k * PAPER, q = it.squash, stride = it.walk ? Math.sin(it.step) : 0, sulk = it.cross;
-    if (!it.hang && !it.inside) { const far = clamp((floor - 6 - it.y) / (size * 5), 0, 1); c.fillStyle = `rgba(2,5,20,${.55 * (1 - far)})`; c.beginPath(); c.ellipse(it.x, floor - 5, size * .36 * (1 - far * .5), size * .08, 0, 0, TURN); c.fill(); }
-    c.save(); c.translate(it.x, it.y); c.rotate(it.turn + stride * .08); c.scale(k * (1 + q * .28), k * (1 - q * .3)); c.translate(-100, -230); c.lineCap = c.lineJoin = 'round'; c.fillStyle = c.strokeStyle = BLUE;
+    if (!it.inside) { const on = crate.on && Math.abs(it.x - crate.x) < size * .5 && it.y < floor - 6 - crate.high * .9 ? floor - crate.high - 2 : floor - 5, far = clamp((on - it.y) / (size * 5), 0, 1); c.fillStyle = `rgba(2,5,20,${.55 * (1 - far)})`; c.beginPath(); c.ellipse(it.x, on, size * .36 * (1 - far * .5), size * .08, 0, 0, TURN); c.fill(); }
+    c.save(); c.translate(it.x, it.y); c.rotate(it.turn + it.lean + stride * .08); c.scale(k * (1 + q * .28), k * (1 - q * .3)); c.translate(-100, -230); c.lineCap = c.lineJoin = 'round'; c.fillStyle = c.strokeStyle = BLUE;
     // Plain round legs.
-    for (const d of [-1, 1]) { const up = Math.max(0, d * stride) * 15 + (d < 0 ? it.lift * 24 : 0), swing = it.hang ? Math.sin(before / 260 + d) * 5 : stride * d * 3; c.lineWidth = 24; c.beginPath(); c.moveTo(100 + d * 14, 190); c.lineTo(100 + d * 14.5 + swing, 218 - up); c.stroke(); }
+    for (const d of [-1, 1]) { const up = Math.max(0, d * stride) * 15 + (d < 0 ? it.lift * 24 : 0), swing = stride * d * 3; c.lineWidth = 24; c.beginPath(); c.moveTo(100 + d * 14, 190); c.lineTo(100 + d * 14.5 + swing, 218 - up); c.stroke(); }
     const arm = (d, p, swing) => { c.save(); if (d > 0) { c.translate(200, 0); c.scale(-1, 1); } c.lineWidth = 16; c.beginPath(); c.moveTo(84, 158); c.bezierCurveTo(p[0], p[1], p[2] + swing * .5, p[3], p[4] + swing, p[5]); c.stroke(); c.restore(); };
     const swing = it.pose === 'idle' ? stride * 9 : 0; arm(-1, it.l, swing); arm(1, it.r, -swing);
     c.fill(MIDDLE);
@@ -80,18 +72,38 @@ export function visit(stage, api) {
     c.fillStyle = '#f7f9ff'; c.strokeStyle = '#b9c8ec'; c.lineWidth = 2; for (const x of [20, 150]) { c.beginPath(); c.roundRect(x, 76, 30, 52, 14); c.fill(); c.stroke(); }
     c.restore();
   }
+  // Where the ring is: along the cord, which swings from the top or from the hem.
+  const top = () => (curtain.at > 0 ? curtain.at * floor - 4 : -8);
+  function ring() { const long = cord.drop + 10; cord.hx = cord.x + Math.sin(cord.swing) * long; cord.hy = top() + Math.cos(cord.swing) * long; }
   function rope() {
-    const top = curtain.at > 0 ? curtain.at * floor - 4 : -8, low = top + cord.drop, ex = cord.x + Math.sin(cord.swing) * cord.drop, ey = top + Math.cos(cord.swing) * cord.drop;
-    for (const [w, s] of [[5, '#070d2a90'], [3, '#aab6d4'], [1, '#eef2fb']]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.moveTo(cord.x, top); c.lineTo(ex, ey); c.stroke(); }
-    c.lineWidth = 5; c.strokeStyle = '#dfe7f7'; c.beginPath(); c.arc(ex, ey + 10, 10, 0, TURN); c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#7f8cb0'; c.beginPath(); c.arc(ex, ey + 10, 7.6, 0, TURN); c.stroke();
-    cord.ex = ex; cord.ey = ey + 20; return low;
+    const long = cord.drop, ex = cord.x + Math.sin(cord.swing) * long, ey = top() + Math.cos(cord.swing) * long;
+    for (const [w, s] of [[5, '#070d2a90'], [3, '#aab6d4'], [1, '#eef2fb']]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.moveTo(cord.x, top()); c.lineTo(ex, ey); c.stroke(); }
+    c.lineWidth = 5; c.strokeStyle = '#dfe7f7'; c.beginPath(); c.arc(cord.hx, cord.hy, 10, 0, TURN); c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#7f8cb0'; c.beginPath(); c.arc(cord.hx, cord.hy, 7.6, 0, TURN); c.stroke();
+  }
+  // What is behind the door belongs to the closet's own picture, so that whatever
+  // stands in front of the door stays in front of it.
+  function paintInside(closet, scale) {
+    if (!corner.on) return;
+    c = closet; c.save(); c.setTransform(scale, 0, 0, scale, 0, 0); c.beginPath(); c.rect(hole.x, hole.y, hole.size, hole.size); c.clip(); c.translate(0, corner.bob * 4);
+    passage(before); if (it.on && it.inside) body(); nearWall(); c.restore(); c = own;
+  }
+  function box() {
+    const w = size * .98, h = crate.high, x = crate.x - w / 2, y = floor - 5 - h; c.save(); c.translate(crate.x, floor - 5); c.rotate(crate.tilt); c.translate(-crate.x, -(floor - 5));
+    c.fillStyle = 'rgba(2,5,20,.5)'; c.beginPath(); c.ellipse(crate.x, floor - 4, w * .56, size * .07, 0, 0, TURN); c.fill();
+    c.fillStyle = '#8c9cc4'; c.beginPath(); c.roundRect(x, y, w, h, size * .05); c.fill(); c.fillStyle = '#a9b7da'; c.beginPath(); c.roundRect(x - size * .03, y, w + size * .06, h * .24, size * .04); c.fill();
+    c.fillStyle = '#dfe6f6'; c.fillRect(crate.x - size * .09, y, size * .18, h * .5); c.fillStyle = '#5f6f9c'; c.beginPath(); c.roundRect(x + w * .1, y + h * .48, w * .17, h * .14, h * .07); c.fill(); c.restore();
   }
   function draw() {
     c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
     const hidden = it.on && it.inside;
-    if (corner.on) { c.save(); c.beginPath(); c.rect(hole.x, hole.y, hole.size, hole.size); c.clip(); c.translate(0, corner.bob * 4); passage(before); if (hidden) body(); nearWall(); c.restore(); }
+    // The curtain comes down in front of it, and uncovers it again from below.
+    const hem = curtain.at * floor - curtain.lift; if (curtain.at > 0) { c.save(); c.beginPath(); c.rect(0, hem - 2, W, H); c.clip(); }
     if (cord.on) rope();
-    if (it.on && !hidden) { if (it.hang) { it.x = cord.ex; it.y = cord.ey - 10 + size * 1.645; it.turn = -cord.swing * .8; } body(); }
+    if (it.beyond) { c.save(); c.beginPath(); c.rect(left, 0, W, H); c.clip(); } // Out through the side of the doorway.
+    if (crate.on) box();
+    if (it.on && !hidden) body();
+    if (it.beyond) c.restore();
+    if (curtain.at > 0) c.restore();
   }
   const ease = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-dt * k));
   function tick(now) {
@@ -103,28 +115,39 @@ export function visit(stage, api) {
   }
   function move(dt, now) {
     corner.rage = Math.max(0, corner.rage - dt * 1.3); corner.bob = ease(corner.bob, 0, 9, dt); it.k = ease(it.k, it.wantK, 9, dt);
-    const to = POSE[it.pose], quick = it.pose === 'hang' ? 40 : 15; it.l ??= [...ARM.down]; it.r ??= [...ARM.down];
+    const to = POSE[it.pose], quick = it.pose === 'pull' ? 26 : 13; it.l ??= [...ARM.down]; it.r ??= [...ARM.down];
     for (let i = 0; i < 6; i++) { it.l[i] = ease(it.l[i], ARM[to[0]][i], quick, dt); it.r[i] = ease(it.r[i], ARM[to[1]][i], quick, dt); }
-    it.lift = ease(it.lift, it.wantLift, 26, dt);
-    if (it.walk) { const go = it.walk, was = Math.floor(it.step / Math.PI); it.x += Math.sign(go.to - it.x) * Math.min(Math.abs(go.to - it.x), go.fast * dt); it.step += dt * 15; if (Math.floor(it.step / Math.PI) !== was) sound.pip(0); if (Math.abs(go.to - it.x) < .5) { it.walk = null; go.done(); } }
+    it.lift = ease(it.lift, it.wantLift, 26, dt); it.lean = ease(it.lean, it.wantLean, 14, dt); crate.tilt = ease(crate.tilt, 0, 12, dt); if (crate.held) crate.x = it.x - size * .98;
+    if (it.walk) {
+      const go = it.walk, was = Math.floor(it.step / Math.PI), d = Math.sign(go.to - it.x) * Math.min(Math.abs(go.to - it.x), go.fast * dt);
+      it.x += d; it.step += Math.abs(d) / (size * it.k * .2) * Math.PI / 2; if (Math.floor(it.step / Math.PI) !== was) sound.step();
+      if (Math.abs(go.to - it.x) < .5) { it.walk = null; it.step = 0; go.done(); }
+    }
     it.lid = ease(it.lid, it.want, 20, dt); it.cross = ease(it.cross, it.wantCross, 12, dt); it.lx = ease(it.lx, it.tx, 14, dt); it.ly = ease(it.ly, it.ty, 14, dt); it.blink = Math.max(0, it.blink - dt * 7);
     it.sv += (-420 * it.squash - 17 * it.sv) * dt; it.squash = clamp(it.squash + it.sv * dt, -.45, .9);
-    if (it.jump) { const j = it.jump; j.t += dt * 1000 / j.ms; const t = Math.min(1, j.t); it.x = mix(j.x0, j.x1, t); it.y = mix(j.y0, j.y1, t) - Math.sin(Math.PI * t) * j.high; it.turn = (j.x1 - j.x0) / 900 * Math.cos(Math.PI * t); if (t === 1) { it.jump = null; it.turn = 0; it.sv += j.soft ?? 7; j.done(); } }
-    cord.v += (-26 * cord.swing - .9 * cord.v) * dt; cord.swing += cord.v * dt;
+    if (it.jump) { const j = it.jump; j.t += dt * 1000 / j.ms; const t = Math.min(1, j.t); it.x = mix(j.x0, j.x1, t); it.y = mix(j.y0, j.y1, t) - Math.sin(Math.PI * t) * j.high; it.turn = (j.x1 - j.x0) / 900 * Math.cos(Math.PI * t); if (t === 1) { it.jump = null; it.turn = 0; it.sv += j.soft ?? 7; if (j.soft !== 0) sound.step(); j.done(); } }
+    cord.v += (-20 * cord.swing - (it.grip ? 30 : 1.4) * cord.v) * dt; cord.swing += cord.v * dt;
+    // In its hands, the ring is where its hands are.
+    if (it.grip) { cord.swing = ease(cord.swing, 0, 14, dt); cord.drop = it.y - (230 - it.l[5]) * PAPER * size - 10 - top(); }
+    if (curtain.falling) {
+      curtain.v += 5.6 * dt; curtain.at = Math.min(1, curtain.at + curtain.v * dt);
+      cord.drop = Math.min(cord.drop, Math.max(0, floor - 30 - top()));
+      if (curtain.at === 1) { const done = curtain.falling; curtain.falling = null; done(); }
+    }
+    ring();
     if (curtain.lift || curtain.want) { curtain.lift = ease(curtain.lift, curtain.want ?? 0, curtain.want ? 11 : 20, dt); if (curtain.lift < .4 && !curtain.want) curtain.lift = 0; }
   }
   const jump = (x1, y1, high, ms, soft) => new Promise(done => { if (still) { it.x = x1; it.y = y1; return done(); } it.sv -= 6; sound.pip(high); it.jump = { x0: it.x, y0: it.y, x1, y1, high, ms, t: 0, soft, done: () => { if (!gone) done(); } }; });
   const walk = (to, fast = size * 2.6) => new Promise(done => { if (still) { it.x = to; return done(); } it.tx = Math.sign(to - it.x) * .9; it.ty = 0; it.walk = { to, fast, done: () => { if (!gone) done(); } }; });
-  async function stamp(times) { for (let i = 0; i < times; i++) { it.wantLift = 1; await wait(110); it.wantLift = 0; await wait(70); sound.pip(0); it.sv += 2.5; await wait(70); } }
+  async function stamp(times) { for (let i = 0; i < times; i++) { it.wantLift = 1; await wait(150); it.wantLift = 0; await wait(85); sound.step(1); it.sv += 2.5; api.jolt(.06); await wait(110); } }
 
   /* What it says. Big words shake the room, small ones do not. */
   async function shout(words, { deep = true, power = 0, hold = 500, large = false } = {}) {
     says.className = `cl-shout ${deep ? 'cl-deep' : 'cl-small'}${large ? ' cl-large' : ''}`; says.textContent = words;
-    if (deep) { says.style.left = clamp(hole.x + hole.size / 2, says.offsetWidth / 2 + 10, W - says.offsetWidth / 2 - 10) + 'px'; says.style.top = Math.max(6, hole.y - says.offsetHeight - (large ? 34 : 50)) + 'px'; corner.rage = Math.max(.3, power); corner.bob = power; } else { says.style.left = clamp(it.x, 90, W - 90) + 'px'; says.style.top = it.y - size * it.k * 1.56 - 46 + 'px'; }
+    if (deep) { says.style.left = clamp(hole.x + hole.size / 2, says.offsetWidth / 2 + 10, W - says.offsetWidth / 2 - 10) + 'px'; says.style.top = Math.max(6, hole.y - says.offsetHeight - (large ? 34 : 50)) + 'px'; corner.rage = power; corner.bob = power; } else { says.style.left = clamp(it.x, 90, W - 90) + 'px'; says.style.top = it.y - size * it.k * 1.56 - 46 + 'px'; }
     if (!still) says.animate(deep ? [0, 7, -6, 5, -3, 2, 0].map((x, i) => ({ transform: `translate(-50%, ${x * .6 * (1 + power)}px) rotate(${-2 + x * .18 * (1 + power)}deg) scale(${i ? 1 + .05 * power : .5})` })) : [{ transform: 'translate(-50%, 6px) scale(.6)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: deep ? 420 : 160 });
-    if (power) api.jolt(power);
-    if (deep) sound.growl(words.length * 62, power); else sound.squeak();
-    await Promise.all([speak(words.toLowerCase(), deep), wait(480 + words.length * 46)]);
+    if (power) { api.jolt(power); api.clear(power); }
+    await Promise.all([api.voice(LINES[words]), wait(LINES[words] ? 420 : 500 + words.length * 46)]);
     await wait(hold);
   }
   const quiet = () => { says.textContent = ''; };
@@ -137,13 +160,14 @@ export function visit(stage, api) {
     await shout('GET OUT!', { power: 1, large: true, hold: 200 });
     // It waits for you to go.
     quiet(); sound.breath(); await wait(2500);
-    await shout('OH. SO YOU’RE NOT GETTING OUT?', { power: .1, hold: 550 });
+    await shout('...', { hold: 1100 }); quiet(); await wait(350);
     await shout('FINE.', { power: .5, hold: 400, large: true });
     await shout('I’LL KICK YOU OUT MYSELF!', { power: 1, hold: 250 });
     quiet(); await wait(700);
     // Here it comes.
-    for (let i = 0; i < 5; i++) { sound.stomp(.45 + i * .13); api.jolt(.25 + i * .16); corner.bob = .6 + i * .2; await wait(560 - i * 25); }
+    for (let i = 0; i < 5; i++) { api.clear(.5); sound.stomp(.35 + i * .12); api.jolt(.25 + i * .16); corner.bob = .6 + i * .2; await wait(560 - i * 25); }
     await wait(1100);
+    for (let i = 0; i < 9 && api.clear(.5 + i * .25); i++) { sound.stomp(.5); corner.bob = 1; await wait(300); } // Nothing may stand in its way.
     const sill = hole.y + hole.size, mx = hole.x + hole.size / 2, [edge, ground] = inside(.66, .95), small = Math.min(1, hole.size * .4 / size), s = size * small;
     // One eye round the corner. Then back. Then all of it.
     Object.assign(it, { on: true, inside: true, x: edge + s * .75, y: ground, k: small, wantK: small, lid: 1, want: 1, tx: -.5, lx: -.5 });
@@ -151,31 +175,38 @@ export function visit(stage, api) {
     await walk(edge - s * .72, s * 1.9); it.tx = 0; await wait(700); it.blink = 1; await wait(450);
     it.inside = false; it.wantK = 1; it.pose = 'up';
     await jump(mx, sill, size * .6, 300); await wait(260);
-    await jump(mx - size * 1.1, floor - 6, size * .9, 460, 13); it.pose = 'idle'; sound.squeak(); await wait(1000);
+    await jump(mx - size * 1.1, floor - 6, size * .9, 460, 13); it.pose = 'idle'; await wait(1000);
     it.blink = 1; await wait(420); it.wantCross = 1; it.want = .86; it.pose = 'hips'; await wait(450); await stamp(2); it.pose = 'point'; await wait(160);
     await shout('out.', { deep: false, hold: 750 }); quiet(); it.pose = 'hips'; await wait(300);
-    // The cord is a long way up.
-    cord.on = true; const reach = floor - size * 3.3 - 2; for (let i = 0; i <= 18; i++) { cord.drop = mix(0, reach, (i / 18) ** .6); await wait(18); } cord.v = .9;
-    it.wantCross = .5; it.pose = 'idle'; await wait(200); await walk(cord.x); it.tx = 0; it.ty = -1; await wait(520);
-    it.pose = 'up'; await wait(160); await jump(cord.x, floor - 6, size * .6, 330); await wait(360);
-    await jump(cord.x, floor - 6, size * 1.25, 460); cord.v += .5; await wait(260); it.pose = 'idle';
-    it.ty = 0; it.wantCross = 0; it.want = 1; await wait(750); it.blink = 1; await wait(260); it.tx = .9; it.ty = .3; await wait(620); // It hopes you did not see that.
-    await walk(cord.x + size * 3); it.wantCross = 1; it.pose = 'hips'; it.want = .9; it.tx = -.9; it.ty = -.5; it.squash = .25; await wait(620);
-    it.pose = 'idle'; await walk(cord.x + size * 1.3, size * 7); it.pose = 'up'; await jump(cord.x, floor - size * 1.655, size * .8, 360, 0);
-    it.hang = true; it.pose = 'hang'; it.tx = it.ty = 0; cord.v = W < 700 ? -1 : -2; sound.pip(90); await wait(1150);
-    it.wantCross = 0; it.want = 1; await wait(650); it.ty = 1; await wait(450); it.ty = 0; await wait(380); // Nothing happens.
-    // Everything happens.
+    // The cord is a little way up. Too far.
+    cord.on = true; const low = floor - 6, high = floor - 5 - crate.high, drop = high - GRIP * size - 10 + 8;
+    for (let i = 0; i <= 18; i++) { cord.drop = mix(0, drop, (i / 18) ** .6); await wait(18); } cord.v = .5;
+    it.wantCross = .5; it.pose = 'idle'; await wait(250); await walk(cord.x); it.tx = 0; it.ty = -1; await wait(600);
+    it.pose = 'up'; await wait(420); await jump(cord.x, low, size * .1, 210, 3); await wait(170); await jump(cord.x, low, size * .14, 230, 3); await wait(520);
+    it.ty = 0; it.wantCross = 0; it.pose = 'idle'; it.sv += 2; await wait(800); it.blink = 1; await wait(450); // It hopes you did not see that.
+    // Off it goes, and after a while it is back, with a box.
+    it.beyond = true; await walk(left - size * .8, size * 2.5); await wait(650); sound.step(1.6); await wait(260); sound.step(2.2); await wait(700);
+    crate.on = crate.held = true; it.pose = 'drag'; it.wantLean = .13; crate.x = it.x - size * .98;
+    const goal = cord.x + size * .98, heaves = Math.max(4, Math.round((goal - it.x) / (size * .62))), way = (goal - it.x) / heaves;
+    for (let i = 0; i < heaves; i++) { it.wantLean = .2; await wait(110); sound.scrape(); await walk(i === heaves - 1 ? goal : it.x + way, size * 2); it.wantLean = .06; it.tx = .5; await wait(i === heaves >> 1 ? 620 : 130); if (i === heaves >> 1) { it.tx = 0; it.blink = 1; await wait(330); } }
+    it.beyond = crate.held = false; it.wantLean = 0; it.pose = 'idle'; it.tx = 0; it.sv += 2.5; await wait(560);
+    // Up.
+    it.tx = -.7; it.ty = .5; await wait(450); it.wantLift = 1; await wait(330); it.wantLift = 0; await wait(200); it.pose = 'up'; crate.tilt = -.05;
+    await jump(cord.x, high, size * .24, 380, 5); crate.tilt = .06; it.pose = 'idle'; await wait(480); it.tx = 0; it.ty = -1; await wait(380);
+    it.pose = 'reach'; await wait(430); it.grip = true; await wait(520);
+    // One pull. Nothing. It looks at you. Another.
+    it.pose = 'pull'; await wait(260); it.pose = 'reach'; await wait(500); it.ty = 0; await wait(700); it.blink = 1; await wait(420); it.wantCross = 1; it.ty = -.6; await wait(250);
+    it.pose = 'pull'; it.sv += 3; await wait(190); it.grip = false;
     blind.hidden = false; sound.zip();
-    const from = performance.now(), ms = still ? 1 : 560;
-    await new Promise(done => { const fall = () => { if (gone) return; const t = Math.min(1, (performance.now() - from) / ms); curtain.at = t * t; cord.drop = Math.min(reach, Math.max(0, floor - curtain.at * floor - size * 1.645 - 14)); if (t < 1) later(8, fall); else done(); }; fall(); });
-    curtain.at = 1; cord.on = false; it.on = false; corner.on = false; api.jolt(.3); sound.stomp(.35); api.hide();
+    if (still) curtain.at = 1; else await new Promise(done => { curtain.falling = done; });
+    cord.on = it.on = corner.on = false; api.jolt(.3); sound.stomp(.3); api.hide();
     await wait(900); await peek('and stay out.');
     blind.disabled = false; api.done();
   }
   // Under the hem of the curtain: two eyes, and an opinion.
   async function peek(words, cross = 1) {
-    curtain.want = size * 1; Object.assign(it, { on: true, hang: false, x: cord.x, y: floor - 3, pose: 'up', l: [...ARM.up], r: [...ARM.up], turn: 0, k: 1, lid: 0, want: .85, cross, wantCross: cross, tx: 0, ty: 0 }); await wait(260);
-    await shout(words, { deep: false, hold: 700 }); quiet(); it.blink = 1; await wait(240); curtain.want = 0; await wait(120); it.on = false; sound.pip(0); await wait(160);
+    curtain.want = size * 1.52; Object.assign(it, { on: true, x: cord.x + size * 1.05, y: floor - 4, lean: 0, wantLean: 0, pose: 'hips', l: [...ARM.hip], r: [...ARM.hip], turn: 0, k: 1, lid: 0, want: .85, cross, wantCross: cross, tx: 0, ty: 0 }); await wait(260);
+    await shout(words, { deep: false, hold: 700 }); quiet(); it.blink = 1; await wait(260); curtain.want = 0; await wait(330); it.on = false; await wait(60);
   }
   const ANSWERS = ['no.', 'still no.', 'i can do this all day.', 'NO.', 'there is a button. down there.'];
   let pulls = 0, busy = false;
@@ -183,9 +214,9 @@ export function visit(stage, api) {
   blind.addEventListener('click', async () => { if (busy || gone) return; busy = true; await peek(ANSWERS[Math.min(pulls++, ANSWERS.length - 1)]); if (pulls >= ANSWERS.length) pulls = 0; busy = false; });
   act();
   return {
+    paintInside, get indoors() { return corner.on && (!it.on || it.inside); },
     get covers() { return curtain.at === 1 && !curtain.lift && !curtain.want; },
-    resize() { const at = it.x / W; measure(); it.x = at * W; if (!it.hang && !it.jump) it.y = floor - 6; },
-    hush() { window.speechSynthesis?.cancel(); },
-    stop() { gone = true; cancelAnimationFrame(frame); window.speechSynthesis?.cancel(); canvas.remove(); says.remove(); blind.remove(); }
+    resize() { const at = it.x / W; measure(); it.x = at * W; if (!it.jump) it.y = floor - 6; },
+        stop() { gone = true; cancelAnimationFrame(frame); canvas.remove(); says.remove(); blind.remove(); }
   };
 }
