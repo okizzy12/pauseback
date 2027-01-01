@@ -1,4 +1,4 @@
-import { BRAND } from './brand.js?v=658385de';
+import { BRAND } from './brand.js?v=413d5d4d';
 
 for (const element of document.querySelectorAll('[data-brand]')) element.textContent = BRAND.displayName;
 document.title = document.body.dataset.page

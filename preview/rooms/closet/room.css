@@ -1,0 +1,26 @@
+.cl-stage {
+  position: sticky; top: 0; height: min(100%, 100svh); min-height: 300px; overflow: hidden; isolation: isolate;
+  color: #fff; background: #0a1434; font-family: ui-rounded, system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.cl-scene { position: absolute; left: 50%; bottom: 0 }
+.cl-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent }
+.cl-stage .cl-cord, .cl-stage .cl-hatch { position: absolute; border-radius: 14px }
+.cl-stage .cl-hatch { pointer-events: none }
+.cl-stage :focus-visible { outline: 3px solid #fff; outline-offset: 2px }
+.cl-stage .cl-view:focus-visible { outline: 3px solid #fff; outline-offset: -5px }
+.cl-foot { position: absolute; inset: auto 0 0; height: var(--sill); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding: 0 max(5%, 1rem); pointer-events: none }
+.cl-say { margin: 0; color: #20356b; font-size: 1rem; font-weight: 680; line-height: 1.2 }
+.cl-stage .cl-mend {
+  grid-column: 2; pointer-events: auto; padding: .62rem 1.35rem; border-radius: 99px; color: #fff; font-weight: 700; line-height: 1.25; white-space: nowrap;
+  background: linear-gradient(#3d83ff, #0d4cf2 55%, #0838cf);
+  box-shadow: inset 0 2px 1px #a9ccff, inset 0 -3px 4px #0526a0, 0 3px 0 #0726a0, 0 6px 10px #0a1b5060;
+}
+.cl-stage .cl-mend:hover { filter: brightness(1.1) }
+.cl-stage .cl-mend:active { transform: translateY(2px); box-shadow: inset 0 2px 1px #a9ccff, inset 0 -3px 4px #0526a0, 0 1px 0 #0726a0, 0 3px 6px #0a1b5060 }
+.cl-stage .cl-mend:focus-visible { outline-color: #0a2cae; outline-offset: 4px }
+@media (max-width: 699px) and (orientation: portrait) {
+  .cl-foot { grid-template-columns: 1fr; grid-template-rows: 1fr auto; justify-items: center; gap: 0; padding: .2rem 1rem max(.7rem, env(safe-area-inset-bottom)) }
+  .cl-say { font-size: .95rem; text-align: center }
+  .cl-stage .cl-mend { grid-column: 1; min-height: 44px }
+}
+@media (forced-colors: active) { .cl-stage .cl-mend { border: 1px solid ButtonText } }
