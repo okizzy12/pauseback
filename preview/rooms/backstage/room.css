@@ -1,0 +1,108 @@
+.bs-stage {
+  position: sticky; top: 0; height: min(100%, 100svh); min-height: 460px; overflow: hidden; isolation: isolate;
+  color: #fff; background: #050d33; font-family: ui-rounded, system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+}
+.bs-stage > * { position: absolute }
+.bs-stage svg { display: block; max-width: none; stroke: none; stroke-width: 1; stroke-linecap: butt }
+.bs-set, .bs-dim, .bs-cast, .bs-beams, .bs-veil { inset: 0 }
+.bs-set svg { width: 100%; height: 100% }
+.bs-part, .bs-letter { position: absolute; left: 0; top: 0; will-change: transform }
+.bs-part > svg { position: relative; width: 100%; height: 100%; overflow: visible }
+.bs-part { transform-origin: 50% 50% }
+.bs-phones b { position: absolute; left: calc(50% - 2px); bottom: 84%; width: 4px; background: linear-gradient(90deg, #dbe8ff, #7396e4) }
+.bs-letter {
+  line-height: 1; height: 1em; font-weight: 820; letter-spacing: 0; color: #f6faff; transform-origin: 50% 80%; white-space: pre;
+  padding-top: .09em; margin-top: -.005em;
+  text-shadow: .008em .008em #a9c4fa, .016em .016em #92b3f7, .024em .024em #7ea2f0, .032em .032em #6b91e6, .04em .04em #577fda, .048em .048em #4670cf, .056em .056em #3a62c2, .1em .1em .1em #061a5cb0;
+}
+
+/* The dark, with one hole in it. */
+.bs-veil { overflow: hidden; pointer-events: none; transition: opacity .12s }
+.bs-dark {
+  position: absolute; left: 0; top: 0; width: 300%; height: 300%; will-change: transform;
+  background: radial-gradient(circle at center, #03082100 0, #03082105 90px, #03082133 135px, #030821c9 205px, #030821e0 300px);
+}
+.bs-lit .bs-veil, .bs-show .bs-veil { opacity: 0 }
+.bs-stage:not(.bs-torchlit) .bs-veil { opacity: 0 }
+@media (max-width: 699px) {
+  .bs-dark { background: radial-gradient(circle at center, #03082100 0, #03082105 60px, #03082133 88px, #030821c4 138px, #030821dc 220px) }
+}
+.bs-bank { top: 0; height: 100%; width: 33.5%; background: #030821; opacity: 0; pointer-events: none }
+.bs-bank:nth-of-type(6) { left: 0 } .bs-bank:nth-of-type(7) { left: 33.3% } .bs-bank:nth-of-type(8) { left: 66.6% }
+.bs-bank.off { opacity: .88 }
+.bs-torch { inset: 0; cursor: none; touch-action: pan-y; outline-offset: -8px }
+.bs-lit .bs-torch, .bs-show .bs-torch { cursor: default }
+.bs-stage :focus-visible { outline: 3px solid #fff }
+
+/* Lamps for the routine. */
+.bs-beams { pointer-events: none; opacity: 0; transition: opacity .25s }
+.bs-dim { pointer-events: none; opacity: 0; transition: opacity .25s; background: linear-gradient(#030821b8, #03082199) }
+.bs-show .bs-dim { opacity: 1 }
+.bs-beams i {
+  position: absolute; width: 46vmin; height: 110%; margin-left: -23vmin; transform-origin: 50% 0; rotate: var(--lean);
+  background: linear-gradient(#d9ecff8c, #8fc4ff2e 62%, #8fc4ff00 88%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+.bs-show .bs-beams { opacity: 1 }
+@media (prefers-reduced-motion: no-preference) {
+  .bs-show .bs-beams i { animation: bs-sweep 1.86s var(--d) ease-in-out infinite alternate }
+  .bs-away .bs-beams i { animation-play-state: paused }
+}
+@keyframes bs-sweep { from { rotate: calc(var(--lean) - 9deg) } to { rotate: calc(var(--lean) + 9deg) } }
+
+/* The curtain is gathered at the sides and pulled across by scaling. */
+.bs-curtain {
+  top: -1%; width: 51%; height: 98.5%; transform: scaleX(.085); transition: transform .85s cubic-bezier(.5, 0, .2, 1); pointer-events: none;
+  --fold: clamp(38px, 5.2vw, 72px);
+  background:
+    linear-gradient(transparent calc(100% - 15px), #dbe8ff 0 calc(100% - 5px), #84a9f2 0),
+    linear-gradient(#04103f8c, transparent 16%, transparent 78%, #04103f80),
+    repeating-linear-gradient(90deg, #0a2aa6 0, #2f74ff calc(var(--fold) * .24), #1450ea calc(var(--fold) * .46), #0828a8 calc(var(--fold) * .74), #061f86 calc(var(--fold) * .86), #0a2aa6 var(--fold));
+  box-shadow: 0 14px 26px #020a30a0;
+}
+.bs-left { left: 0; transform-origin: 0 50% }
+.bs-right { right: 0; transform-origin: 100% 50% }
+.bs-shut .bs-curtain { transform: none; transition-timing-function: cubic-bezier(.6, 0, .3, 1.06); transition-duration: .62s }
+.bs-stage:not(.bs-shut, .bs-lit) .bs-curtain { filter: brightness(.42) }
+/* Something hurries along behind it. */
+.bs-lump {
+  left: 0; top: 44%; width: 190px; height: 40%; opacity: 0; pointer-events: none; border-radius: 50%;
+  filter: blur(16px);
+  background: radial-gradient(ellipse at 34% 42%, #a9d6ff99, #5b9cff4d 42%, #04103f66 74%);
+}
+@media (prefers-reduced-motion: no-preference) { .bs-lump.go { animation: bs-run 1.5s .62s cubic-bezier(.4, 0, .5, 1) } }
+@keyframes bs-run {
+  0% { opacity: 0; transform: translateX(8vw) } 12% { opacity: 1 } 38% { transform: translateX(38vw) translateY(-14px) } 46% { transform: translateX(36vw) }
+  60% { transform: translateX(36vw) scaleX(.9) } 88% { opacity: 1 } 100% { opacity: 0; transform: translateX(78vw) }
+}
+.bs-front { z-index: 3 }
+.bs-cast:has(.bs-front) { z-index: 2 }
+.bs-cast:has(.bs-front) > :not(.bs-front) { visibility: hidden }
+.bs-pull { inset: 0; width: 100%; height: 100%; cursor: ew-resize; outline-offset: -10px; touch-action: pan-y }
+
+.bs-cord { z-index: 4; top: 0; right: clamp(20px, 6.4%, 92px); width: 48px; height: clamp(190px, 31%, 260px); transition: transform .34s cubic-bezier(.3, 1.9, .5, 1); transform: translateY(-14px) }
+.bs-cord::before { content: ""; position: absolute; left: 22.5px; top: -40px; bottom: 30px; width: 3px; border-radius: 3px; background: linear-gradient(90deg, #f2f7ff, #8fb0f0) }
+.bs-cord i { position: absolute; left: 11px; bottom: 6px; width: 26px; height: 40px; border-radius: 9px 9px 13px 13px; background: linear-gradient(125deg, #fff 25%, #c9dbff 60%, #6f98ec); box-shadow: 0 5px 12px #020a3090 }
+.bs-cord:active { transform: translateY(16px); transition-duration: .08s }
+.bs-shut .bs-cord, .bs-stage:not(.bs-torchlit) .bs-cord { visibility: hidden }
+
+/* A lit sign, hung from the pipe. */
+.bs-mend {
+  z-index: 4; top: clamp(40px, 8.5%, 74px); left: 50%; translate: -50% 0; padding: .72rem 1.35rem .78rem; border-radius: 12px; white-space: nowrap;
+  color: #0a2fc4; font-weight: 740; font-size: 1.06rem; letter-spacing: -.02em; line-height: 1.2;
+  background: linear-gradient(#fff, #dcebff); box-shadow: 0 0 0 4px #0d2c8c, 0 0 0 5px #7ba5f8, 0 0 46px #78b4ff73, 0 12px 20px #020a3080;
+}
+.bs-mend::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: calc(100% + 4px); height: 90px; border: solid #93b4f5; border-width: 0 2px; pointer-events: none }
+.bs-mend:hover { background: #fff }
+.bs-mend:focus-visible { outline-offset: 8px }
+.bs-say {
+  z-index: 4; left: 0; right: 0; bottom: clamp(18px, 3.4%, 34px); margin: 0; text-align: center; pointer-events: none;
+  color: #fff; font-size: 1.2rem; font-weight: 660; letter-spacing: -.02em; text-shadow: 0 1px 10px #020a30, 0 0 3px #020a30;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-curtain, .bs-beams, .bs-cord { transition: none !important }
+}
+.bs-shut .bs-say { bottom: 44%; font-size: 1.7rem; font-weight: 720 }
+@media (max-width: 699px) {
+  .bs-cord { height: 158px; right: 14px }
+  .bs-mend { top: 34px; font-size: 1rem; padding: .6rem 1.1rem .66rem }
+}

@@ -1,0 +1,13 @@
+.lk-stage {
+  position: sticky; top: 0; height: min(100%, 100svh); min-height: 460px; overflow: hidden; isolation: isolate; touch-action: pan-y;
+  color: #fff; background: linear-gradient(150deg, #fff, #cfe0ff); font-family: ui-rounded, system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+}
+.lk-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; outline-offset: -8px }
+.lk-stage :focus-visible { outline: 3px solid #fff; outline-offset: 4px }
+.lk-view:focus-visible { outline-offset: -8px }
+.lk-say, .lk-mend { position: absolute; z-index: 5; left: 50%; translate: -50% 0; border-radius: 99px; letter-spacing: -.02em; line-height: 1.25 }
+.lk-say { top: clamp(16px, 4%, 34px); width: max-content; max-width: calc(100% - 28px); margin: 0; padding: .6rem 1.2rem .66rem; text-align: center; color: #fff; background: #071a5ee6; font-size: 1.1rem; font-weight: 660; pointer-events: none; box-shadow: 0 0 0 1px #6f9fff59, 0 10px 24px #020a3040 }
+.lk-say:empty { display: none }
+.lk-mend { bottom: clamp(16px, 3.4%, 30px); padding: .8rem 1.5rem .86rem; white-space: nowrap; color: #0a36d8; background: linear-gradient(#fff, #e2ecff); font-size: 1.06rem; font-weight: 720; box-shadow: 0 0 0 1px #0a36d826, 0 12px 26px #020a3059, inset 0 -3px 6px #5082ff26 }
+.lk-mend:hover { background: #fff }
+.lk-mend:focus-visible { box-shadow: 0 0 0 4px #0a2fc4 }

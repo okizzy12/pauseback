@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behind the page: eleven versions</title>
+<link rel="icon" href="../icons/256.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="backstage/room.css">
+<link rel="stylesheet" href="floors/room.css">
+<link rel="stylesheet" href="switches/room.css">
+<link rel="stylesheet" href="horn/room.css">
+<link rel="stylesheet" href="vacuum/room.css">
+<link rel="stylesheet" href="shadows/room.css">
+<link rel="stylesheet" href="plug/room.css">
+<link rel="stylesheet" href="volume/room.css">
+<link rel="stylesheet" href="leak/room.css">
+<link rel="stylesheet" href="rain/room.css">
+<link rel="stylesheet" href="windows/room.css">
+<style>
+  .pick { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .8rem 4%; }
+  .pick button { padding: .5rem 1rem; border: 1px solid var(--rule); border-radius: 99px; font-weight: 640; line-height: 1.3; }
+  .pick button:hover { background: var(--wash) }
+  .pick button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff }
+  .pick .gap { margin-left: auto }
+  /* The same size as the section on the home page. */
+  .how { position: relative; height: 1350px; overflow-x: clip }
+  .room { position: absolute; inset: 0 }
+  .back { position: sticky; top: 0; height: min(100%, 100svh); display: grid; place-content: center; justify-items: center; gap: 1.2rem; text-align: center }
+  .back button { padding: .6rem 1.2rem; border-radius: 99px; color: #fff; background: var(--blue); font-weight: 680 }
+  .after { min-height: 130vh; padding: 20vh 4%; text-align: center }
+  @media (max-width: 679px) { .how { height: 2500px } .pick .gap { margin-left: 0 } .pick button { padding: .42rem .8rem } }
+</style>
+</head>
+<body>
+<div class="pick" role="group" aria-label="Versions">
+  <button type="button" data-room="backstage">Backstage</button>
+  <button type="button" data-room="floors">Floors</button>
+  <button type="button" data-room="switches">Switchboard</button>
+  <button type="button" data-room="horn">Horn</button>
+  <button type="button" data-room="vacuum">Vacuum</button>
+  <button type="button" data-room="shadows">Shadows</button>
+  <button type="button" data-room="plug">Rope</button>
+  <button type="button" data-room="volume">Volume</button>
+  <button type="button" data-room="leak">Progress bar</button>
+  <button type="button" data-room="rain">Rain</button>
+  <button type="button" data-room="windows">Windows</button>
+  <button class="gap" type="button" id="replay">Replay the opening</button>
+  <button type="button" id="theme" aria-pressed="false">Dark page</button>
+</div>
+<section class="how">
+  <div class="room" hidden></div>
+  <div class="back">
+    <h2 tabindex="-1">Pick a version above</h2>
+    <button type="button" hidden>Open it again</button>
+  </div>
+</section>
+<p class="after">The rest of the page. Scrolling here stops the scene.</p>
+<script type="module">
+const names = ['backstage', 'floors', 'switches', 'horn', 'vacuum', 'shadows', 'plug', 'volume', 'leak', 'rain', 'windows'];
+const room = document.querySelector('.room'), back = document.querySelector('.back'), again = back.querySelector('button'), title = back.querySelector('h2');
+const buttons = [...document.querySelectorAll('[data-room]')];
+let current, name;
+async function show(next) {
+  current?.close();
+  name = next;
+  for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.room === name));
+  history.replaceState(null, '', '#' + name);
+  const module = await import(`./${name}/room.js`);
+  if (name !== next) return;
+  current = module;
+  back.hidden = true;
+  room.hidden = false;
+  document.querySelector('.how').scrollIntoView({ block: 'start' });
+  module.open(room, () => {
+    module.close();
+    current = null;
+    room.hidden = true;
+    back.hidden = again.hidden = false;
+    title.textContent = 'Page restored';
+    title.focus({ preventScroll: true });
+  });
+}
+for (const button of buttons) button.addEventListener('click', () => show(button.dataset.room));
+again.addEventListener('click', () => show(name));
+document.querySelector('#replay').addEventListener('click', () => show(name ?? names[0]));
+document.querySelector('#theme').addEventListener('click', event => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  event.currentTarget.setAttribute('aria-pressed', String(dark));
+});
+if (names.includes(location.hash.slice(1))) show(location.hash.slice(1));
+</script>
+</body>
+</html>

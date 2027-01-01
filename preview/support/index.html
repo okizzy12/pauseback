@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pauseback · Support</title>
+  <link rel="icon" href="../icons/256.png">
+  <link rel="stylesheet" href="../site.css?v=658385de">
+  <script type="module" src="../site.js?v=658385de"></script>
+</head>
+<body data-page="Support">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="../"><img width="42" height="42" src="../icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Main">
+      <a href="../#companion">Companion app</a>
+      <a href="../support/" aria-current="page">Support</a>
+    </nav>
+    <button class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+    </button>
+  </header>
+
+  <main id="main" class="article">
+    <h1>Support</h1>
+    <div class="answers">
+      <details open>
+        <summary>My background audio doesn’t pause</summary>
+        <p>Start your background audio. Open <span data-brand>Pauseback</span> in that tab and select <strong>Use this tab</strong>. Check that <strong>Pause</strong> is selected in Preferences, then play sound in a different tab.</p>
+        <p>For sound from a desktop app, <a href="../#companion">install the companion app</a>. Turn on <strong>Also react to other apps</strong> if the app is the one interrupting your audio.</p>
+      </details>
+      <details>
+        <summary>It pauses for sounds I don’t care about</summary>
+        <p>In Preferences, choose <strong>Loud only</strong> under <strong>Which sounds outside Chrome count?</strong> to ignore quieter sounds. For short alerts, choose <strong>Long</strong> under <strong>How long should a sound last to count?</strong> These settings appear when the companion app is installed.</p>
+      </details>
+      <details>
+        <summary>It takes a moment to come back</summary>
+        <p>The wait keeps your audio from starting between words. In Preferences, shorten <strong>Wait before returning</strong>. To speed up the volume rise, change <strong>Then restore volume</strong>.</p>
+      </details>
+      <details>
+        <summary>The companion app isn’t detected</summary>
+        <p>Make sure you <a href="../#companion">opened the download and finished setup</a> on this computer. Reopen <span data-brand>Pauseback</span> in Chrome and check <strong>Preferences → Companion app</strong>. If the connection is ready but your player is missing, start playing something and choose <strong>Refresh list</strong> under <strong>Choose an app</strong>.</p>
+      </details>
+      <details>
+        <summary>What permission does my Mac need?</summary>
+        <p>In <strong>Preferences → Companion app</strong>, choose <strong>Continue</strong>. Allow system audio access so <span data-brand>Pauseback</span> Audio can tell when other apps make sound. It doesn’t use your microphone. If you missed the prompt, choose <strong>Show me where</strong> in the setup window.</p>
+        <p>If your Mac asks to control a player, open <strong>System Settings → Privacy &amp; Security → Automation</strong>. Turn on that player under <span data-brand>Pauseback</span> Audio.</p>
+      </details>
+      <details>
+        <summary>A site only gets muted, even in Pause mode</summary>
+        <p>Some sites don’t let the extension control playback. <span data-brand>Pauseback</span> mutes the tab instead. The track keeps moving, so use the site’s pause button if you need to keep your place.</p>
+      </details>
+      <details>
+        <summary>How do I uninstall?</summary>
+        <p>Right-click the <span data-brand>Pauseback</span> extension in Chrome and choose <strong>Remove from Chrome</strong>. If you also installed the desktop app, <a href="../uninstall/">uninstall the companion app separately</a>.</p>
+      </details>
+    </div>
+    <h2>Still need help?</h2>
+    <p id="public-note">Reports on GitHub are public. Leave out anything private.</p>
+    <a class="button" href="https://github.com/okizzy12/pauseback/issues" aria-describedby="public-note">Report a problem <span aria-hidden="true">↗</span></a>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="../"><img width="32" height="32" src="../icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Footer"><a href="../privacy/">Privacy</a><a href="../support/" aria-current="page">Support</a><a href="../uninstall/">Uninstall</a></nav>
+  </footer>
+</body>
+</html>
