@@ -3,7 +3,7 @@ export const BRAND = Object.freeze({
   "displayName": "Pauseback",
   "tagline": "Your audio steps aside, then comes back.",
   "description": "Pauses your background audio when something else makes sound, then brings it back.",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "store": {
     "name": "Pauseback: Auto Pause Background Audio",
     "description": "Pauses your music or any background audio when another tab or app makes sound, then brings it back where you left off."
