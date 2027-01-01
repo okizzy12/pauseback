@@ -90,6 +90,17 @@ let visible = false;
 let width, height, center, amplitude, scale, density;
 // Where the cut's two edges appear to be while the audio catches up with them.
 let trail = null;
+// Pause loses no sound: a bar the cut runs into breaks up, and its pieces cross
+// the gap and rebuild the same bar on the other side.
+const CROSSING = .75;
+const flights = new Map();
+// Mute does lose it: the pieces fall away and are gone.
+const FALLING = .85;
+let lost = [];
+// The mode and the bars inside the cut at the previous drawing.
+let previous = null;
+// Where each bar was last drawn: [x, height, opacity].
+let drawn = [];
 let drag, rebound, frame, previousTime, lastBar;
 let dirty = true;
 
@@ -151,6 +162,10 @@ function measure() {
   const oldSpan = span;
   span = width < 680 ? 40 : 60;
   scale = width / span;
+  previous = null;
+  flights.clear();
+  lost = [];
+  drawn = [];
   density = scale >= 19 ? 4 : scale >= 12 ? 3 : 2;
   if (oldSpan !== span) {
     now *= span / oldSpan;
@@ -182,11 +197,134 @@ function placeCut() {
   }
 }
 
-function drawMusic(kick, shift, pull) {
+const smooth = value => value * value * (3 - 2 * value);
+const mix = (from, to, amount) => from + (to - from) * amount;
+
+// Where one piece is now, on its way to a place in the bar at x.
+function locate(piece, x, h, opacity, time) {
+  const t = clamp((time - piece.time) / 1000 / CROSSING, 0, 1);
+  const eased = smooth(t), loose = Math.sin(Math.PI * t);
+  return {
+    x: mix(piece.x, x, eased),
+    y: mix(piece.y, center + piece.place * h, eased) + piece.toss * loose,
+    h: mix(piece.h, h * piece.share, eased),
+    turn: piece.turn * (1 - eased) + piece.spin * loose,
+    opacity: mix(piece.opacity, opacity, eased)
+  };
+}
+
+function launch(i, time) {
+  const from = drawn[i];
+  if (!from) return;
+  const flying = flights.get(i);
+  // Turned back halfway: set off again from wherever the pieces are.
+  if (flying) {
+    for (const piece of flying) Object.assign(piece, piece.at, { time });
+    return;
+  }
+  const [x, h, opacity] = from;
+  const count = clamp(Math.round(amplitude * samples[Math.floor((i + .5) / density * 12)] / 20), 2, 5);
+  flights.set(i, Array.from({ length: count }, (_, n) => {
+    const place = (n + .5) / count - .5;
+    return {
+      x, y: center + place * h, h: h / count, turn: 0, opacity, place, share: 1 / count,
+      // Leave one after another so the bar crumbles instead of jumping.
+      time: time + 140 * Math.random(),
+      toss: (place + .5 * (Math.random() - .5)) * amplitude * .8,
+      spin: 3 * (Math.random() - .5)
+    };
+  }));
+}
+
+function crumble(x, h, opacity, time) {
+  const count = clamp(Math.round(h / 14), 2, 6);
+  for (let n = 0; n < count; n++) {
+    const place = (n + .5) / count - .5;
+    lost.push({
+      x, y: center + place * h, h: h / count, opacity,
+      time: time + 110 * Math.random(),
+      vx: 46 * (Math.random() - .5),
+      vy: 50 * place - 40 * Math.random(),
+      spin: 7 * (Math.random() - .5)
+    });
+  }
+}
+
+// Find the bars that the cut has reached since the previous drawing.
+function trackBars(time) {
+  if (reduced) {
+    flights.clear();
+    lost = [];
+    previous = null;
+    return;
+  }
+  const bar = clock => Math.max(0, Math.ceil(clock * density - .5));
+  const { mode } = score;
+  const next = { mode, from: bar(score.start), to: bar(score.resume) };
+  if (mode !== 'pause') flights.clear();
+  if (mode !== 'mute') lost = [];
+  if (previous && mode === 'pause' && previous.mode === mode) {
+    const { from } = previous;
+    for (let i = Math.min(from, next.from); i < Math.max(from, next.from); i++) launch(i, time);
+  }
+  if (previous && mode === 'mute') {
+    const same = previous.mode === mode;
+    for (let i = next.from; i < next.to; i++) {
+      if (same && i >= previous.from && i < previous.to) continue;
+      if (same) {
+        if (drawn[i]) crumble(...drawn[i], time);
+      } else {
+        // Just switched to Mute: everything under the video goes, left to right.
+        const song = (i + .5) / density;
+        const at = time + 380 * (i - next.from) / (next.to - next.from);
+        if (previous.mode === 'duck' && drawn[i]) crumble(...drawn[i], at);
+        else crumble(px(song), amplitude * samples[Math.floor(song * 12)], now >= song ? 1 : .55, at);
+      }
+    }
+  }
+  previous = next;
+}
+
+function drawLost(barWidth, time) {
+  lost = lost.filter(piece => time - piece.time < FALLING * 1000);
+  ctx.fillStyle = '#fff';
+  for (const piece of lost) {
+    const t = Math.max(0, time - piece.time) / 1000;
+    const left = 1 - t / FALLING;
+    ctx.save();
+    ctx.globalAlpha = piece.opacity * left;
+    ctx.translate(piece.x + piece.vx * t, piece.y + piece.vy * t + 150 * t * t);
+    ctx.rotate(piece.spin * t);
+    ctx.scale(left, left);
+    ctx.beginPath();
+    ctx.roundRect(-barWidth / 2, -piece.h / 2, barWidth, Math.max(1, piece.h - 1), barWidth / 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawFlight(i, x, h, opacity, barWidth, time) {
+  for (const piece of flights.get(i)) {
+    const at = piece.at = locate(piece, x, h, opacity, time);
+    const tall = Math.max(barWidth * .6, at.h);
+    ctx.save();
+    ctx.globalAlpha = at.opacity;
+    ctx.translate(at.x, at.y);
+    ctx.rotate(at.turn);
+    ctx.beginPath();
+    ctx.roundRect(-barWidth / 2, -tall / 2, barWidth, tall, barWidth / 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawMusic(kick, shift, pull, time) {
   ctx.clearRect(0, 0, width, height);
   const pitch = scale / density;
   const barWidth = Math.max(2, pitch * .77);
-  const heard = new Path2D(), ahead = new Path2D(), muted = new Path2D();
+  trackBars(time);
+  ctx.fillStyle = '#fff';
+  const heard = new Path2D(), ahead = new Path2D();
   const rims = new Path2D();
   if (!cups.hidden) {
     cups.style.setProperty('--bounce', 1 + kick * .006);
@@ -196,9 +334,8 @@ function drawMusic(kick, shift, pull) {
   for (let i = 0; i < span * density; i++) {
     const song = (i + .5) / density;
     const clock = score.clock(song);
-    if (clock >= span && !shift) break;
-    const hollow = score.mode === 'mute' && clock >= score.start && clock < score.resume;
-    const gain = hollow ? 1 : score.volume(clock);
+    const silent = score.mode === 'mute' && clock >= score.start && clock < score.resume;
+    const gain = score.volume(clock);
     const sample = samples[Math.floor(song * 12)];
     const h = Math.max(1, Math.round(amplitude * sample * gain));
     let x = px(clock + (song >= score.start ? shift : 0));
@@ -214,12 +351,20 @@ function drawMusic(kick, shift, pull) {
       const side = x < first ? 0 : 1;
       x += pull[side] * Math.exp(-Math.abs(x - (side ? last : first)) / 120);
     }
+    const opacity = now >= clock ? 1 : .55;
+    // Landed: draw it as one whole bar again from this frame on.
+    if (flights.get(i)?.every(piece => time - piece.time >= CROSSING * 1000)) flights.delete(i);
+    if (flights.has(i)) {
+      drawFlight(i, x, h, opacity, barWidth, time);
+      continue;
+    }
+    if (!silent) drawn[i] = [x, h, opacity];
+    if (clock >= span && !shift) continue;
     x -= barWidth / 2;
     const y = center - h / 2;
     const radius = barWidth / 2;
-    if (hollow) {
-      muted.roundRect(x + .5, y + .5, barWidth - 1, h - 1, radius);
-    } else if (now >= clock) {
+    if (silent) continue;
+    if (now >= clock) {
       heard.roundRect(x, y, barWidth, h, radius);
     } else {
       ahead.roundRect(x, y, barWidth, h, radius);
@@ -234,8 +379,18 @@ function drawMusic(kick, shift, pull) {
   ctx.fill(ahead);
   ctx.fillStyle = 'rgb(85 149 255 / 32%)';
   ctx.fill(rims);
-  ctx.strokeStyle = 'rgb(255 255 255 / 60%)';
-  ctx.stroke(muted);
+  // Muted sound is a flat line, lit as far as it has played.
+  if (score.mode === 'mute') {
+    const thick = 3, reached = clamp(px(now), first, last);
+    for (const [from, to, alpha] of [[first, last, .55], [first, reached, 1]]) {
+      if (to <= from) continue;
+      ctx.fillStyle = `rgb(255 255 255 / ${alpha})`;
+      ctx.beginPath();
+      ctx.roundRect(from, center - thick / 2, to - from, thick, thick / 2);
+      ctx.fill();
+    }
+  }
+  drawLost(barWidth, time);
 }
 
 // The video makes sound too: the same bars, in the clip, lit as it plays.
@@ -284,7 +439,8 @@ function render(time) {
   if (dirty) positionClip();
   const edges = [px(score.start), px(score.resume)];
   let pull = null;
-  if (trail && !reduced) {
+  if (reduced) trail = null;
+  if (trail) {
     const ease = 1 - Math.exp(-Math.min(.05, (time - trail.time) / 1000) * 9);
     trail.at = trail.at.map((at, i) => at + (edges[i] - at) * ease);
     trail.time = time;
@@ -292,8 +448,8 @@ function render(time) {
     if (!drag && Math.max(...pull.map(Math.abs)) < .3) trail = pull = null;
   }
   const bar = Math.floor(now * density + .5);
-  if (dirty || animating || pull || bar !== lastBar) {
-    drawMusic(kick, shift, pull);
+  if (dirty || animating || pull || flights.size || lost.length || bar !== lastBar) {
+    drawMusic(kick, shift, pull, time);
     lastBar = bar;
     dirty = false;
   }
@@ -309,7 +465,7 @@ function render(time) {
   states[0].classList.toggle('on', !held);
   states[1].classList.toggle('on', video);
   drawVideo();
-  if ((playing && visible && !drag) || rebound != null || trail) schedule();
+  if ((playing && visible && !drag) || rebound != null || trail || flights.size || lost.length) schedule();
 }
 
 function settle(shift = 0) {
@@ -393,6 +549,7 @@ function playback(enabled) {
 transport.addEventListener('click', () => playback(!playing));
 motion.addEventListener('change', event => {
   reduced = event.matches;
+  dirty = true;
   playback(!reduced);
 });
 new IntersectionObserver(([entry]) => {
