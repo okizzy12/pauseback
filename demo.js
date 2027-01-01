@@ -74,6 +74,7 @@ const clip = desk.querySelector('.clip');
 const voice = clip.querySelector('.voice');
 const pen = voice.getContext('2d');
 const pane = desk.querySelector('.pane');
+const nudge = desk.querySelector('.nudge');
 const story = desk.querySelector('.story p');
 const states = desk.querySelectorAll('.state');
 const cursors = desk.querySelectorAll('.cursor');
@@ -127,6 +128,16 @@ function edit(start, length, mode = score.mode) {
   schedule();
 }
 
+// Point at the bar until this visitor has moved the video once.
+const DRAGGED = 'pauseback-demo-dragged';
+try { nudge.hidden = localStorage.getItem(DRAGGED) === '1'; } catch { nudge.hidden = false; }
+function dismissNudge() {
+  if (nudge.hidden || nudge.classList.contains('gone')) return;
+  nudge.classList.add('gone');
+  setTimeout(() => { nudge.hidden = true; }, 300);
+  try { localStorage.setItem(DRAGGED, '1'); } catch { /* It shows again next time. */ }
+}
+
 function describe() {
   const { start, resume, mode } = score;
   const from = stamp(start);
@@ -147,6 +158,7 @@ function positionClip() {
   clip.setAttribute('aria-valuetext', start + ' seconds in, ' + length + ' seconds long');
   clip.style.left = px(start) + 'px';
   clip.style.width = px(length) + 'px';
+  nudge.style.left = px(score.end) + 6 + 'px';
   clip.classList.toggle('small', px(length) < 78);
   placeCut();
   if (!drag) describe();
@@ -503,6 +515,7 @@ function move(event) {
   const delta = (event.clientX - drag.x) / scale;
   if (Math.abs(event.clientX - drag.x) < 4 && !drag.moved) return;
   drag.moved = true;
+  dismissNudge();
   if (drag.resize) edit(drag.start, drag.length + delta);
   else edit(drag.start + delta, drag.length);
 }
@@ -552,6 +565,7 @@ clip.addEventListener('keydown', event => {
   if (event.shiftKey) edit(start, next);
   else edit(next, length);
   if (score.start !== start || score.length !== length) {
+    dismissNudge();
     settle();
   }
 });

@@ -131,6 +131,23 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 .grip::after { content: ""; height: 30%; width: 5px; background: #bccdef; border-radius: 8px; transform: translateX(4px) }
 .grip:hover::after { background: #86a5e6 }
 
+/* First visit: a bubble pointing at the bar that resizes the video. */
+.nudge {
+  position: absolute; top: calc(50% - 16px); display: flex; align-items: flex-end; pointer-events: none;
+  transition: opacity .25s, scale .25s; transform-origin: left center;
+}
+.nudge svg { width: 46px; stroke: #fff; stroke-width: 3.5; margin-right: 2px }
+.nudge span {
+  padding: .4rem .85rem; border-radius: 99px; background: #fff; color: var(--blue);
+  font-size: 1.05rem; font-weight: 740; letter-spacing: -.02em; white-space: nowrap; rotate: -3deg;
+  box-shadow: 0 6px 16px #04187a66;
+}
+.nudge.gone { opacity: 0; scale: .6 }
+@media (prefers-reduced-motion: no-preference) {
+  .nudge { animation: beckon 1.1s ease-in-out infinite alternate }
+  @keyframes beckon { to { translate: var(--sway, 9px) 0 } }
+}
+
 /* One line per window, in front of everything that plays in it. The blue
    edge keeps it visible on the white pause symbol and video. */
 .cursor {
@@ -224,6 +241,9 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
   .dots { display: none }
   .tab { font-size: clamp(.85rem, 4vw, 1.02rem); padding-inline: .8rem }
   .pane { height: clamp(180px, 24svh, 230px) }
+  .nudge { --sway: 4px; margin-left: -4px }
+  .nudge svg { width: 26px }
+  .nudge span { font-size: .85rem; padding: .35rem .6rem }
   .desk { --lane: 108px }
   .cuts span { font-size: 19px }
   .clip::before { left: -24px }
