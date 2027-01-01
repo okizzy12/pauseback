@@ -1,22 +1,22 @@
 // Years of neglect, painted over the empty closet: peeling paint, damp, cracks,
 // holes, and wood that has been knocked about. The same damage every time.
 const TURN = Math.PI * 2;
-function dice(seed) { return () => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 1831565813 | 0; let t = Math.imul(seed ^ (seed >>> 13), 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; }; }
-const mix = (a, b, t) => a + (b - a) * t;
+export function dice(seed) { return () => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 1831565813 | 0; let t = Math.imul(seed ^ (seed >>> 13), 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; }; }
+export const mix = (a, b, t) => a + (b - a) * t;
 
 // A ragged outline round a middle point.
-function ragged(random, x, y, rx, ry, points = 26, rough = .34) {
+export function ragged(random, x, y, rx, ry, points = 26, rough = .34) {
   const wave = [random() * TURN, random() * TURN, random() * TURN];
   return Array.from({ length: points }, (_, i) => {
     const a = i / points * TURN, r = 1 + .2 * Math.sin(a * 2 + wave[0]) + .15 * Math.sin(a * 3 + wave[1]) + rough * (random() - .5);
     return [x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r];
   });
 }
-function trace(c, points, closed = true) { c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (closed) c.closePath(); }
+export function trace(c, points, closed = true) { c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (closed) c.closePath(); }
 
 // Paint that has come off: what is under it, the thickness of its edge, and a
 // few flakes still hanging on.
-function peel(c, random, points, k, under) {
+export function peel(c, random, points, k, under) {
   c.save();
   trace(c, points); c.save(); c.clip();
   under();
@@ -33,7 +33,7 @@ function peel(c, random, points, k, under) {
   }
   c.restore();
 }
-function bricks(c, random, x0, y0, x1, y1, k) {
+export function bricks(c, random, x0, y0, x1, y1, k) {
   c.fillStyle = '#343a49'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   const h = 15 * k, w = 40 * k;
   for (let y = y0, row = 0; y < y1; y += h, row++) for (let x = x0 - (row % 2 ? w / 2 : 0); x < x1; x += w) {
@@ -42,7 +42,7 @@ function bricks(c, random, x0, y0, x1, y1, k) {
     c.fillStyle = '#c5cbd81c'; c.fillRect(x + 2 * k, y + 2 * k, w - 5 * k, 1.2 * k); c.fillStyle = '#060b1c3a'; c.fillRect(x + 2 * k, y + h - 3.4 * k, w - 5 * k, 1.8 * k);
   }
 }
-function laths(c, random, x0, y0, x1, y1, k) { // Thin strips of wood behind fallen plaster.
+export function laths(c, random, x0, y0, x1, y1, k) { // Thin strips of wood behind fallen plaster.
   c.fillStyle = '#0d1120'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   for (let y = y0; y < y1; y += 13 * k) {
     const t = random(), tilt = (random() - .5) * 3 * k; if (random() < .12) continue;
@@ -51,7 +51,7 @@ function laths(c, random, x0, y0, x1, y1, k) { // Thin strips of wood behind fal
     c.fillStyle = '#d6dbe52e'; c.fillRect(x0, y, x1 - x0, 1.1 * k);
   }
 }
-function crack(c, random, x, y, angle, long, k, wide = 1.7) {
+export function crack(c, random, x, y, angle, long, k, wide = 1.7) {
   const points = [[x, y]]; let gone = 0;
   while (gone < long) {
     const step = (5 + 12 * random()) * k, lean = angle + (random() - .5) * 1.5;
@@ -63,20 +63,20 @@ function crack(c, random, x, y, angle, long, k, wide = 1.7) {
   c.strokeStyle = '#121828e0'; c.lineWidth = wide * k; trace(c, points, false); c.stroke();
 }
 // Damp spreads, dries and leaves a darker rim, again and again.
-function damp(c, random, x, y, rx, ry, k, dark = 1) {
+export function damp(c, random, x, y, rx, ry, k, dark = 1) {
   for (let ring = 0; ring < 3; ring++) {
     const s = 1 - ring * .25, points = ragged(random, x + (random() - .5) * rx * .3, y, rx * s, ry * s, 34, .12);
     c.fillStyle = `rgb(32 37 47 / ${.17 * dark})`; trace(c, points); c.fill();
     c.strokeStyle = `rgb(30 34 44 / ${.11 * dark})`; c.lineWidth = 4.5 * k; trace(c, points); c.stroke();
   }
 }
-function run(c, random, x, y, long, k) { // A dirty trickle down the wall.
+export function trickle(c, random, x, y, long, k) { // A dirty trickle down the wall.
   const w = (3 + 7 * random()) * k, f = c.createLinearGradient(0, y, 0, y + long);
   f.addColorStop(0, '#1b202ea0'); f.addColorStop(.5, '#1b202e55'); f.addColorStop(1, '#1b202e00'); c.fillStyle = f;
   c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(x - w * .2, y + long * .6, x, y + long); c.quadraticCurveTo(x + w * .5, y + long * .5, x + w / 2, y); c.closePath(); c.fill();
 }
-const speck = (c, random, x0, y0, x1, y1, many, k, color) => { c.fillStyle = color; for (let i = 0; i < many; i++) { const r = (.5 + 1.7 * random() ** 3) * k; c.globalAlpha = .15 + .5 * random(); c.beginPath(); c.arc(mix(x0, x1, random()), mix(y0, y1, random()), r, 0, TURN); c.fill(); } c.globalAlpha = 1; };
-const mould = (c, random, x, y, r, k) => { for (let i = 0; i < 90; i++) { const a = random() * TURN, d = random() ** .6 * r, s = (1 + 5 * random() * (1 - d / r)) * k; c.globalAlpha = .1 + .26 * random(); c.fillStyle = '#161b26'; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .8, s, 0, TURN); c.fill(); } c.globalAlpha = 1; };
+export const speck = (c, random, x0, y0, x1, y1, many, k, color) => { c.fillStyle = color; for (let i = 0; i < many; i++) { const r = (.5 + 1.7 * random() ** 3) * k; c.globalAlpha = .15 + .5 * random(); c.beginPath(); c.arc(mix(x0, x1, random()), mix(y0, y1, random()), r, 0, TURN); c.fill(); } c.globalAlpha = 1; };
+export const mould = (c, random, x, y, r, k) => { for (let i = 0; i < 90; i++) { const a = random() * TURN, d = random() ** .6 * r, s = (1 + 5 * random() * (1 - d / r)) * k; c.globalAlpha = .1 + .26 * random(); c.fillStyle = '#161b26'; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .8, s, 0, TURN); c.fill(); } c.globalAlpha = 1; };
 
 // The walls, ceiling and floor. `room` has its corners and the perspective.
 export function wearRoom(c, { X0, X1, C, F, px, py, u, tall }) {
@@ -90,7 +90,7 @@ export function wearRoom(c, { X0, X1, C, F, px, py, u, tall }) {
     const holes = tall ? [[.72, .3, .2, .1, 'brick'], [.3, .47, .17, .075, 'lath'], [.13, .88, .2, .09, 'brick'], [.62, .62, .1, .04, 'under']]
       : [[.47, .28, .085, .17, 'brick'], [.625, .53, .05, .11, 'lath'], [.06, .9, .13, .2, 'brick'], [.335, .7, .045, .1, 'under'], [.97, .2, .07, .2, 'brick'], [.37, .1, .05, .07, 'under'], [.82, .92, .1, .13, 'lath']];
     damp(c, random, ...at(tall ? .25 : .3, .02), w * .2, h * .22, k, 1.2); damp(c, random, ...at(tall ? .9 : .74, .05), w * .15, h * .3, k, 1.1); damp(c, random, ...at(.5, 1), w * .3, h * .17, k);
-    for (let i = 0; i < 26; i++) { const t = random(); run(c, random, ...at(t, random() < .6 ? 0 : random() * .5), h * (.15 + .5 * random()), k); }
+    for (let i = 0; i < 26; i++) { const t = random(); trickle(c, random, ...at(t, random() < .6 ? 0 : random() * .5), h * (.15 + .5 * random()), k); }
     for (const [x, y, rx, ry, what] of holes) {
       const [cx, cy] = at(x, y), p = ragged(random, cx, cy, rx * w, ry * h, 30);
       peel(c, random, p, k, () => {
@@ -108,14 +108,14 @@ export function wearRoom(c, { X0, X1, C, F, px, py, u, tall }) {
   const pipe = tall ? .955 : .592, p0 = x0 + w * pipe, r = 6.5 * k, f = c.createLinearGradient(p0 - r, 0, p0 + r, 0);
   ['#31384a', '#a3abba', '#7b8495', '#2b3141'].forEach((s, i) => f.addColorStop([0, .32, .6, 1][i], s));
   c.fillStyle = '#070b1966'; c.fillRect(p0 - r + 6 * k, y0, r * 2, h); c.fillStyle = f; c.fillRect(p0 - r, y0, r * 2, h);
-  for (const t of tall ? [.12, .5] : [.13, .64]) { c.fillStyle = f; c.beginPath(); c.roundRect(p0 - r * 1.6, y0 + h * t, r * 3.2, 15 * k, 3 * k); c.fill(); c.fillStyle = '#0c1120a0'; c.fillRect(p0 - r * 1.6, y0 + h * t + 14 * k, r * 3.2, 1.6 * k); run(c, random, p0 - 2 * k, y0 + h * t + 14 * k, h * .2, k); }
+  for (const t of tall ? [.12, .5] : [.13, .64]) { c.fillStyle = f; c.beginPath(); c.roundRect(p0 - r * 1.6, y0 + h * t, r * 3.2, 15 * k, 3 * k); c.fill(); c.fillStyle = '#0c1120a0'; c.fillRect(p0 - r * 1.6, y0 + h * t + 14 * k, r * 3.2, 1.6 * k); trickle(c, random, p0 - 2 * k, y0 + h * t + 14 * k, h * .2, k); }
   speck(c, random, p0 - r, y0, p0 + r, y1, 70, k, '#1c2231');
   // Side walls and ceiling.
   for (const side of [0, 1]) {
     const X = side ? X1 : X0, e = z => px(X, z), q = [[e(0), py(C, 0)], [e(1), y0], [e(1), y1], [e(0), py(F, 0)]];
     inside(q, () => {
       const a = Math.min(e(0), e(1)), b = Math.max(e(0), e(1)), d = b - a;
-      for (let i = 0; i < 12; i++) run(c, random, mix(a, b, random()), mix(y0, y1, random() * .5), h * (.2 + .5 * random()), k);
+      for (let i = 0; i < 12; i++) trickle(c, random, mix(a, b, random()), mix(y0, y1, random() * .5), h * (.2 + .5 * random()), k);
       for (let i = 0; i < 4; i++) { const x = mix(a, b, .15 + .7 * random()), y = mix(y0, y1, random()); peel(c, random, ragged(random, x, y, d * (.1 + .2 * random()), (25 + 55 * random()) * k, 20), k * .8, () => bricks(c, random, x - d, y - 120 * k, x + d, y + 120 * k, k * .8)); }
       crack(c, random, mix(a, b, .5), y0, 1.5, h * .8, k, 2); mould(c, random, mix(a, b, .5), y1, 100 * k, k); speck(c, random, a, y0, b, y1, 120, k, '#10162a');
     });

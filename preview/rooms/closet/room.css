@@ -24,3 +24,16 @@
   .cl-stage .cl-mend { grid-column: 1; min-height: 44px }
 }
 @media (forced-colors: active) { .cl-stage .cl-mend { border: 1px solid ButtonText } }
+
+/* The wall in front, and the door. They fall towards us. */
+.cl-front { position: absolute; z-index: 4; inset: 0 0 auto; perspective-origin: 50% 38%; pointer-events: none }
+.cl-wall, .cl-stage .cl-door { position: absolute; transform-origin: 50% 100%; transform-style: preserve-3d; will-change: transform }
+.cl-wall { inset: 0; pointer-events: auto }
+.cl-stage .cl-door { padding: 0; border: 0; background: none; border-radius: 0; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent }
+.cl-stage .cl-door:disabled { cursor: default; background: none }
+.cl-front canvas { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden }
+.cl-front .cl-behind { transform: rotateX(180deg) scaleY(-1) scaleX(-1) }
+.cl-knob { position: absolute; width: calc(46px * var(--k)); height: calc(15px * var(--k)); border-radius: 99px; transform-origin: 82% 50%; backface-visibility: hidden; background: linear-gradient(#f2f5fa, #a8b0c1 45%, #565e73); box-shadow: 0 calc(4px * var(--k)) calc(6px * var(--k)) #050a1cb0 }
+.cl-knob::before { content: ""; position: absolute; z-index: -1; right: calc(-4px * var(--k)); top: calc(-19px * var(--k)); width: calc(25px * var(--k)); height: calc(62px * var(--k)); border-radius: calc(7px * var(--k)); background: linear-gradient(100deg, #c2c9d7, #6d758a); box-shadow: 0 2px 5px #050a1c90 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .cl-door:enabled:hover .cl-knob { rotate: 9deg; transition: rotate .15s } }
+.cl-puff { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none; margin-bottom: var(--sill); background: radial-gradient(closest-side, #b9c0cec0, #98a0b270 50%, transparent) }

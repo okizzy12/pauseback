@@ -1,6 +1,7 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
 import { wearRoom, wearWood } from './worn.js';
+import { putUp } from './front.js';
 import { solid, STEPS } from './solid.js';
 import { world, body, spot, inside, settle, STEP } from './physics.js';
 import { THINGS } from './things.js';
@@ -614,6 +615,8 @@ function tick(now) {
 }
 // A bad connection: now and then the bulb dips, comes back, and dips again. Never
 // more than three dips in any second, and not at all with reduced motion.
+// Behind the wall nothing moves yet but the light.
+let covered = false, cover = null;
 let fault = { list: [], at: 0 };
 const DIPS = [[[.12, .25], [.3, 1], [.1, .5], [.5, 1]], [[.34, .12], [.4, .85], [.12, .2], [.6, 1]], [[.1, .55], [.5, 1]], [[.09, .3], [.33, 1], [.09, .3], [.34, .8], [.7, .1], [.3, 1]]];
 function flicker(dt) {
@@ -625,7 +628,7 @@ function flicker(dt) {
 function failing() { later(900 + 3800 * Math.random(), () => { if (light && seen && !frozen && !still) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
 function advance(dt) {
   let busy = false;
-  if (!frozen) {
+  if (!frozen && !covered) {
     clock += dt; left += dt;
     while (left >= STEP) { left -= STEP; if (sim.awake()) sim.step(); if (rope.hold || rope.quiet < 40 || !rope.from.b.asleep) ropeStep(); }
     for (const h of sim.hits) struck(h);
@@ -658,7 +661,7 @@ function advance(dt) {
   if (hatch.open !== hatch.want) { const d = dt * 2.2; hatch.open = Math.abs(hatch.want - hatch.open) < d ? hatch.want : hatch.open + Math.sign(hatch.want - hatch.open) * d; busy = true; if (hatch.open === hatch.want && hatch.open) later(250, run); }
   const lamp1 = light ? flicker(dt) : 0; if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 16 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 16; busy = true; }
   if (light && fault.list.length) busy = true;
-  return busy || !!held || (!frozen && (sim.awake() || rope.quiet < 40));
+  return busy || !!held || (!frozen && !covered && (sim.awake() || rope.quiet < 40));
 }
 function rest() { // No motion wanted: work out where everything ends up, and show that.
   hatch.open = hatch.want; strong = light ? 1 : 0;
@@ -827,7 +830,7 @@ function build(opening) {
   furnish(); paintRoom(); if (!glow) paintLight();
   const fresh = plan.live.map(([key, at, t, deg, up, row, go]) => { const one = put([key, at, t, deg, up, row]); one.b.vx = go.vx * u; one.b.vy = go.vy * u; one.b.w = go.w; return one; });
   for (const t of things) t.z = depth(t);
-  if (opening && !still) { edge.at = 2.9; rocker = fresh[0]; rocker.b.lively = 1.4; bulb.a = .5; bulb.v = -.4; bulb.pull = .1; bulb.pv = 2; } else { // It has all happened already.
+  if (opening && !still) { edge.at = 6.2; rocker = fresh[0]; rocker.b.lively = 1.4; bulb.a = .5; bulb.v = -.4; bulb.pull = .1; bulb.pv = 2; } else { // It has all happened already.
     const b = edge.t.b; for (let i = 0; i < 240; i++) { if (b.y < edge.y + 30 * u) { sim.wake(b); b.vx = edge.way * 70 * u; b.w = b.vx / (edge.t.spec.w / 2 * u); } else b.vx = clamp(b.vx, -48 * u, 48 * u); sim.step(); }
     rest();
   }
@@ -847,7 +850,24 @@ export function open(element, mend) {
   host.append(root);
   view = $('view');
   build(true); draw(); place();
-  say('Pick something up');
+  // The closet is behind a wall, until someone tries the door.
+  covered = true; $('scene').inert = true; say('Open the door');
+  cover = putUp(root, {
+    later, still, say,
+    sound: {
+      wake, rattle: () => { for (const d of [0, .07, .15]) later(d * 1000, () => { tone(310, .16, .05, 'square', 150); tone(1250, .05, .03, 'triangle', 700); }); },
+      creak: (k = 1) => tone(180 * k, .09, .55, 'sawtooth', 92 * k), squeak: () => tone(620, .05, .42, 'triangle', 860),
+      slam: k => { boom(); tone(74, .8 * k, .5, 'sine', 30); tone(210, .3 * k, .16, 'square', 60); }
+    },
+    onFall() { covered = false; run(); },
+    onLand(k) { // Everything inside jumps.
+      bulb.v += (Math.random() < .5 ? -1 : 1) * 1.5 * k; bulb.tug = 1;
+      for (const t of things) if (!t.hung && !t.b.held && t !== edge.t) { sim.wake(t.b); t.b.vy -= (45 + 75 * Math.random()) * Math.sqrt(u) * k; t.b.w += (Math.random() - .5) * .5 * k; }
+      fault = { at: 0, list: DIPS[1].map(d => [...d]) }; run();
+    },
+    onGone() { $('scene').inert = false; say('Pick something up'); if (document.activeElement === document.body && keys) view.focus({ preventScroll: true }); run(); }
+  });
+  cover.paint({ W, F, tall: plan === TALL });
   const on = (target, type, go, options) => target.addEventListener(type, go, { signal: life.signal, ...options });
   const at = event => { const box = view.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   on($('mend'), 'click', () => mendIt());
@@ -919,7 +939,7 @@ export function open(element, mend) {
   const size = new ResizeObserver(() => {
     if (!root || (root.clientWidth === W && root.clientHeight === H)) return;
     clearTimeout(sizing); timers.delete(sizing);
-    sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); run(); });
+    sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); if (cover.up) cover.paint({ W, F, tall: plan === TALL }); run(); });
   });
   fault = { at: 0, list: still ? [] : DIPS[1].map(d => [...d]) }; if (!still) failing();
   size.observe(root);
@@ -933,5 +953,6 @@ export function close() {
   audio?.close().catch(() => {}); audio = out = null;
   for (const s of shapes.values()) for (const one of [s, s.backing, s.facing]) one?.cache.clear();
   root.remove(); host.textContent = '';
+  covered = false; cover = null;
   root = view = g = host = set = rim = door = mini = sim = things = boards = rope = held = chosen = order = tune = null;
 }
