@@ -1,6 +1,8 @@
 // All coordinates are seconds. The source advances even at zero gain in Mute.
 const WAIT = 2;
 const RISE = 3;
+// Only for the picture: the bars sink into the cut so both sides follow it.
+const SINK = 3;
 const QUIET = .2;
 const MIN = 3;
 const MAX = 25;
@@ -21,9 +23,9 @@ function timeline(mode, start, length) {
       return song < start ? song : song + delay;
     },
     volume(clock) {
-      if (clock < start) return 1;
-      const progress = clamp((clock - resume) / RISE, 0, 1);
-      return floor + (1 - floor) * progress ** 4;
+      const before = clock < start;
+      const progress = clamp(before ? (start - clock) / SINK : (clock - resume) / RISE, 0, 1);
+      return floor + (1 - floor) * progress ** (before ? 2 : 4);
     }
   };
 }
@@ -355,7 +357,6 @@ function move(event) {
 for (const target of [clip, ruler]) {
   target.addEventListener('pointerdown', event => {
     if (drag || !event.isPrimary || event.button !== 0) return;
-    target.focus({ preventScroll: true });
     // Touch hit testing can nominate the grip even for a tap in the
     // middle of a three-second clip. Reserve its center for moving.
     const rect = target.getBoundingClientRect();
