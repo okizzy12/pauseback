@@ -1,0 +1,178 @@
+.hero {
+  display: grid; grid-template-columns: 46fr 49fr; gap: 5%; align-items: center;
+  padding-block: clamp(3.5rem, 6.4vw, 6rem) clamp(5rem, 8.1vw, 7.5rem);
+}
+.intro .eyebrow svg { width: 2rem; stroke-width: 3.4; color: var(--coral) }
+.intro h1 { margin: .24em 0 .39em -.045em; font-size: clamp(4.1rem, 6.65vw, 6rem); line-height: .99; letter-spacing: -.038em; font-weight: 745 }
+.intro h1 span { position: relative; display: inline-block }
+.intro h1 svg { position: absolute; width: 103%; height: .25em; left: 0; top: 99%; stroke: none; fill: var(--coral) }
+.intro .lede { max-width: 23em; text-wrap: balance; margin-bottom: 1.6em }
+#store-link { min-height: 3.65rem; font-size: 1.03rem }
+#store-link[href] { padding-inline: 2rem; font-size: 1.12rem }
+
+.demo {
+  --focus: #fff;
+  --quiet: #b9c5d6;
+  --mint: #84dfd2;
+  color: var(--cream); background: var(--ink); border: 1px solid #ffffff20;
+  border-radius: 2rem; padding: clamp(1.5rem, 2.6vw, 2.3rem);
+  box-shadow: 0 22px 42px -19px #101c2e50, 0 6px 13px -6px #101c2e33;
+}
+.demo-head, .demo-head span, .hint, .demo label span { display: flex; align-items: center }
+.demo-head { justify-content: space-between; margin-bottom: 1.4rem }
+.demo-head h2 { font-size: 1.6rem; letter-spacing: -.025em; font-weight: 670 }
+.demo-head span { color: var(--quiet); gap: .5em; font-size: .88rem }
+.demo fieldset {
+  display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: .2rem; padding: .31rem; margin: 0 0 1rem;
+  border: 1px solid #ffffff12; min-width: 0; border-radius: 2rem; background: #081220;
+}
+.demo label span {
+  gap: .5em; justify-content: center; font-size: .96rem; cursor: pointer; color: #d2dbea;
+  letter-spacing: -.015em; font-weight: 600; min-height: 2.65rem; border-radius: 2rem;
+}
+.demo label:hover span { background: #253247 }
+.demo input:checked + span { color: var(--ink); background: var(--coral); font-weight: 700 }
+.demo input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px }
+.track {
+  display: grid; align-items: center; grid-template-columns: auto 6.8rem 1fr 3.3rem;
+  column-gap: clamp(.8rem, 1.4vw, 1.22rem); padding-block: 1.4rem;
+}
+.track img { border-radius: .86rem; width: clamp(52px, 5vw, 68px); height: auto }
+.track h3 { font-size: 1.13rem; letter-spacing: -.02em; font-weight: 650 }
+.track span { display: block; margin-top: .22rem; color: var(--quiet); font-size: .92rem; font-weight: 500 }
+.video { border-top: 1px solid #ffffff24; padding-bottom: .35rem }
+.music { color: var(--coral) }
+.music h3 { color: var(--cream) }
+.music span { color: inherit }
+.wave { display: flex; align-items: center; justify-content: space-between; height: 3.25rem; gap: 1.1%; overflow: hidden }
+.wave i { background: currentColor; border-radius: 5px; width: 100%; max-width: 4px }
+.video .wave { color: #71819a; transform: scaleY(.5) }
+.volume { display: grid; place-items: center }
+.volume svg { width: 1.9rem }
+.volume path:last-child, [data-state="duck"] .volume path:nth-child(3),
+:is([data-state="mute"], [data-state="pause"]) .volume path:not(:first-child) { display: none }
+[data-state="mute"] .volume path:last-child { display: block }
+[data-state="pause"] .volume svg { display: none }
+[data-state="pause"] .volume::before { content: ""; width: 6px; height: 20px; border-inline: 5px solid currentColor }
+#video-toggle {
+  display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%;
+  color: var(--ink); background: var(--coral); box-shadow: 0 0 0 6px #ff7d631a;
+}
+#video-toggle:hover { background: #ff9a82; box-shadow: 0 0 0 6px #ff7d6330 }
+#video-toggle svg { width: 47%; fill: currentColor; stroke: none }
+#video-toggle svg + svg, .demo:is([data-state="pause"], [data-state="mute"], [data-state="duck"]) #video-toggle svg:first-child { display: none }
+.demo:is([data-state="pause"], [data-state="mute"], [data-state="duck"]) #video-toggle svg + svg { display: block }
+.hint { justify-content: flex-end; color: var(--cream); gap: .7rem; font-size: .95rem; margin: .63rem 1.3rem 0 0; letter-spacing: -.01em; font-weight: 500 }
+.hint svg { color: var(--coral); width: 3.8rem; margin-top: -1.1rem; stroke-width: 2.7 }
+.demo:is([data-state="pause"], [data-state="mute"], [data-state="duck"]) :is(.video .wave, #video-state) { color: var(--mint); transform: none }
+:is([data-state="pause"], [data-state="mute"]) .music { color: var(--quiet) }
+[data-state="pause"] .music .wave i { height: 4px !important }
+[data-state="mute"] .music .wave { transform: scaleY(.52); color: #71819a }
+[data-state="duck"] .music .wave { transform: scaleY(.24) }
+@media (prefers-reduced-motion: no-preference) {
+  [data-state="returning"] .music .wave { transition: transform 1.8s ease-out, color 1.8s }
+  [data-state="returning"] .music .wave i { transition: height 1.8s ease-out }
+  :is([data-state="pause"], [data-state="mute"], [data-state="duck"]) .video .wave i,
+  :is([data-state="mute"], [data-state="duck"]) .music .wave i {
+    animation: pulse .68s alternate 6 ease-in-out;
+  }
+  .demo .wave i:nth-child(3n) { animation-delay: -.45s }
+  .demo .wave i:nth-child(4n) { animation-delay: -.92s }
+  .demo .wave i:nth-child(5n) { animation-delay: -.26s }
+  @keyframes pulse { to { transform: scaleY(.35) } }
+}
+.how, #faq, #companion { padding-block: clamp(3.5rem, 6vw, 5.4rem) }
+.how { border-top: 1px solid var(--rule) }
+.how h2 { text-align: center }
+.how ol {
+  list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3,1fr); gap: 6%;
+  margin-top: 3.2rem; counter-reset: step;
+}
+.how li { position: relative; counter-increment: step }
+.how li::before {
+  content: counter(step); display: grid; place-items: center; width: 2.55rem; height: 2.55rem;
+  font-size: 1.16rem; font-weight: 740; color: var(--ink); background: var(--coral); border-radius: 50%; margin-bottom: 1.25rem;
+}
+.how li:not(:last-child)::after {
+  content: ""; position: absolute; left: 3.8rem; right: calc(1.25rem - 20%); top: 1.26rem; border-top: 2px dashed var(--rule);
+}
+.how h3 { color: var(--text); margin-bottom: .65rem }
+.how p, #companion .split p:not(.eyebrow, #release-note), #faq p { font-size: 1.06rem }
+.split { display: grid; grid-template-columns: 4fr 5fr; gap: 8%; align-items: start }
+#companion { background: var(--wash); scroll-margin: 0 }
+#companion .split { align-items: center }
+#companion h2 { margin: .38em 0 }
+.downloads { scroll-margin-top: 1.5rem; display: flex; gap: .65rem; flex-wrap: wrap; justify-content: center }
+.downloads .button { padding: .95rem 1.18rem; font-size: .96rem; gap: .45rem }
+#release-note { margin-top: 1rem; text-align: center; font-size: .92rem }
+.instructions { margin-top: 2.6rem; display: flex; gap: 7%; border-top: 1px solid var(--rule); padding-top: 2.6rem }
+.instructions section { flex: 1; max-width: 42rem }
+.instructions p { margin: 1rem 0 }
+.instructions li::marker { color: var(--text); font-weight: 650 }
+.privacy-line { padding-block: 2rem; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: center; gap: .7em; color: var(--text); font-weight: 600 }
+@media (max-width: 1060px) {
+  .hero { grid-template-columns: 43fr 52fr; gap: 5% }
+  .intro h1 { font-size: 6.45vw }
+  .track { grid-template-columns: auto 5.7rem 1fr 2.85rem }
+  .track h3 { font-size: 1rem }
+  .wave i:nth-child(n+29) { display: none }
+  .demo label span, .hint { font-size: .86rem }
+  #store-link { font-size: .91rem; padding-inline: 1rem }
+}
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 3rem; max-width: 570px; padding-block: 3rem 4rem }
+  .intro { text-align: center }
+  .intro h1 { font-size: clamp(3.4rem, 12.5vw, 5.4rem) }
+  .intro .eyebrow { justify-content: center }
+  .intro .lede { margin-inline: auto }
+  .split { grid-template-columns: 1fr; gap: 2rem }
+  .downloads { justify-content: start }
+  #release-note { text-align: left }
+  .how ol { gap: 4% }
+  .how li:not(:last-child)::after { right: 0 }
+}
+@media (max-width: 700px) {
+  .how h2 { text-align: left }
+  .how ol { grid-template-columns: 1fr; gap: 1.8rem; margin-top: 2.2rem }
+  .how li { padding-left: 3.4rem }
+  .how li::before { position: absolute; left: 0; top: -.25rem; width: 2.2rem; height: 2.2rem }
+  .how li:not(:last-child)::after { top: 2.65rem; left: 1.04rem; bottom: -1rem; border-left: 2px dashed var(--rule); border-top: none }
+  .instructions { display: grid; gap: 2rem }
+  .downloads .button { width: 100% }
+  .privacy-line { font-size: .94rem }
+}
+@media (max-width: 500px) {
+  .hero { padding-block: 2.5rem 3.3rem; gap: 2.25rem; width: 92% }
+  .intro .eyebrow { font-size: .68rem; gap: .5rem }
+  .intro h1 { font-size: 14.6vw }
+  .intro .lede { font-size: 1.04rem; margin-bottom: 1.3rem; padding-inline: .45rem }
+  #store-link { font-size: clamp(.75rem, 3.6vw, .96rem); gap: .5rem; min-height: 3.2rem }
+  .demo { padding: 1.3rem 1rem; border-radius: 1.45rem }
+  .demo-head { margin-bottom: 1rem }
+  .demo-head h2 { font-size: 1.33rem }
+  .demo-head span, .track span { font-size: .8rem }
+  .demo label span { font-size: .8rem; min-height: 2.35rem; gap: .28rem }
+  .demo label svg { width: 1rem }
+  .demo fieldset { padding: .25rem; margin-bottom: .35rem }
+  .track { grid-template-columns: auto auto 1fr 2.55rem; gap: .65rem; padding-block: 1.15rem }
+  .track img { width: 2.8rem; border-radius: .6rem }
+  .track h3 { font-size: .93rem }
+  .track > div:first-of-type { min-width: 5.1rem }
+  .track h3 { text-wrap: nowrap }
+  .wave { height: 2.2rem; gap: 2.4% }
+  .wave i:nth-child(n+17) { display: none }
+  .volume svg { width: 1.5rem }
+  .video { padding-bottom: .45rem }
+  .hint { font-size: .78rem; gap: .4rem; margin: .98rem 1rem 0 0; line-height: 1.25 }
+  .hint svg { width: 2.7rem }
+}
+@media (max-width: 370px) {
+  .demo label span { gap: .19rem; font-size: .76rem }
+  .demo label svg { width: .88rem }
+  .track { gap: .6rem }
+  .hint { font-size: .76rem }
+}
+@media (forced-colors: active) {
+  .demo input:checked + span, #video-toggle { border: 2px solid ButtonText }
+  .wave i { background: CanvasText }
+}

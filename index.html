@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Pause your background audio when another tab or app makes sound. Pick up where you left off with this free Chrome extension.">
+  <title>Pauseback · Companion app</title>
+  <link rel="icon" href="icons/256.png">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="site.js"></script>
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="./"><img width="42" height="42" src="icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#companion">Companion app</a>
+      <a href="#faq">FAQ</a>
+      <a href="support/">Support</a>
+    </nav>
+    <button class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <div class="hero wrap">
+      <div class="intro">
+        <p class="eyebrow">
+          <svg viewBox="0 0 34 24" aria-hidden="true"><path d="M2 10v4m6-9v14m6-17v20m6-14v8m6-11v14m6-10v6"/></svg>
+          Free Chrome extension
+        </p>
+        <h1>Never lose<br>your <span>place.<svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 20C57 1 184-8 289 12Q307 17 297 22C195 8 91 14 9 26Q0 27 2 20Z"/>
+        </svg></span></h1>
+        <p class="lede"><span data-brand>Pauseback</span> pauses your background audio when another tab or app makes sound, then brings it back where you left off.</p>
+        <a class="button" id="store-link" role="link" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a1 1 0 0 1 1-1h4a2.6 2.6 0 1 1 5 0h4a1 1 0 0 1 1 1v4a2.6 2.6 0 1 1 0 5v5a1 1 0 0 1-1 1h-4a2.6 2.6 0 1 0-5 0H5a1 1 0 0 1-1-1v-5a2.6 2.6 0 1 0 0-5Z"/></svg>
+          <span>Coming soon to the Chrome Web Store</span>
+        </a>
+      </div>
+
+      <section class="demo" aria-label="Interactive demo" data-state="playing">
+        <div class="demo-head">
+          <h2>Try it out</h2>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6V3L8.5 5M5 9H3v6h3l5 5v-6m5-7q2 2 1 5m2-8q4 4 2 11M2 2l20 20"/></svg>Silent demo</span>
+        </div>
+        <fieldset>
+          <legend>What should your music do when the video plays?</legend>
+          <label>
+            <input type="radio" name="mode" value="pause" checked>
+            <span><svg viewBox="0 0 20 20" aria-hidden="true"><path stroke-width="3.6" d="M6.5 4v12m7-12v12"/></svg>Pause</span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="mute">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h3l6-5v16l-6-5H3Zm13 1 5 5m0-5-5 5"/></svg>Mute</span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="duck">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14m5-11v8m5-6v4m5-3v2"/></svg>Get quieter</span>
+          </label>
+        </fieldset>
+        <div class="track music">
+          <img src="record.svg" alt="" width="66" height="66">
+          <div><h3>Your music</h3><span id="music-state">Playing</span></div>
+          <div class="wave" aria-hidden="true"></div>
+          <div class="volume" aria-hidden="true">
+            <svg viewBox="0 0 28 28"><path d="M4 11h4l6-5v16l-6-5H4Z"/><path d="M18 10q3 4 0 8"/><path d="M21 6q7 8 0 16"/><path d="M19 11l6 6m0-6-6 6"/></svg>
+          </div>
+        </div>
+        <div class="track video">
+          <img src="landscape.svg" alt="" width="66" height="66">
+          <div><h3>A video</h3><span id="video-state">Ready</span></div>
+          <div class="wave" aria-hidden="true"></div>
+          <button id="video-toggle" aria-label="Play video" aria-describedby="hint">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.6Q6 2.1 8.3 3.4L21 10.8q2 1.2 0 2.4L8.3 20.6Q6 22 6 19.4Z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+          </button>
+        </div>
+        <p class="hint" id="hint"><span>Play the video to pause your music</span>
+          <svg viewBox="0 0 60 40" aria-hidden="true"><path d="M2 31Q50 40 51 4M40 14Q49 8 51 3Q52 9 58 16"/></svg>
+        </p>
+        <p class="sr-only" role="status" id="announcement"></p>
+      </section>
+    </div>
+
+    <section class="wrap how" id="how">
+      <h2>How it works</h2>
+      <ol>
+        <li><h3>Choose your audio</h3><p>Start a playlist or podcast on a site like YouTube. Open <span data-brand>Pauseback</span> and choose <strong>Use this tab</strong>.</p></li>
+        <li><h3>Play something else</h3><p>Start a video in another tab. Your music pauses automatically. Prefer to mute it or turn it down? Pick a mode in Preferences.</p></li>
+        <li><h3>Pick up where you left off</h3><p>When the other sound stops, your paused track resumes at the same spot. The volume rises gently.</p></li>
+      </ol>
+    </section>
+
+    <section id="companion">
+      <div class="wrap">
+        <div class="split">
+          <div>
+            <p class="eyebrow">Free companion app</p>
+            <h2>Beyond the browser</h2>
+            <p>Choose music from Spotify or VLC, or let a call in another app pause your music in Chrome. If you only use tabs, the extension is all you need.</p>
+          </div>
+          <div>
+            <div class="downloads">
+              <a id="mac-download" class="button" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Mac</a>
+              <a id="windows-download" class="button" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Windows</a>
+            </div>
+            <p id="release-note" role="status">Release downloads are not published yet.</p>
+          </div>
+        </div>
+        <div class="instructions">
+          <section id="mac-steps" tabindex="-1" aria-labelledby="mac-heading">
+            <h3 id="mac-heading">Open it on a Mac</h3>
+            <p>Needs macOS 14.2 or later. Your Mac asks you to confirm this app the first time, because it isn’t registered with Apple yet.</p>
+            <ol>
+              <li>Open the downloaded zip, then open <strong><span data-brand>Pauseback</span> Audio</strong>. Your Mac says it couldn’t check the app. Choose <strong>Done</strong>.</li>
+              <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down and choose <strong>Open Anyway</strong>.</li>
+              <li><span data-brand>Pauseback</span> Audio sets itself up. Choose <strong>Continue</strong>, then <strong>Allow</strong>.</li>
+            </ol>
+          </section>
+          <section id="windows-steps" tabindex="-1" aria-labelledby="windows-heading">
+            <h3 id="windows-heading">Open it on Windows</h3>
+            <p>Needs Windows 11, or Windows 10 version 2004 or later. This app isn’t signed yet, so Windows may warn you the first time.</p>
+            <ol>
+              <li>Open the downloaded file. If you see “Windows protected your PC”, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+              <li>Follow the installer, then open <span data-brand>Pauseback</span> in Chrome again.</li>
+            </ol>
+          </section>
+        </div>
+      </div>
+    </section>
+    <p class="privacy-line wrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+      <a href="privacy/">Your audio never leaves your computer.</a>
+    </p>
+    <section class="wrap split" id="faq">
+      <h2>FAQ</h2>
+      <div>
+        <details><summary>Is it free?</summary><p>Yes. Both the Chrome extension and the companion app are free.</p></details>
+        <details><summary>What’s the difference between pause and mute?</summary><p>Pause holds your place. Mute keeps your track moving in silence. Choose <strong>Get quieter</strong> to keep a little music underneath a video.</p></details>
+        <details><summary>Can I change how fast the music comes back?</summary><p>Yes. In Preferences, choose how long to wait and how quickly to bring the volume back up.</p></details>
+        <details><summary>Why does one site only mute?</summary><p>Some players don’t let <span data-brand>Pauseback</span> pause them. It can still mute the tab. <a href="support/">See troubleshooting tips</a>.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./"><img width="32" height="32" src="icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Footer"><a href="privacy/">Privacy</a><a href="support/">Support</a><a href="uninstall/">Uninstall</a></nav>
+  </footer>
+</body>
+</html>
