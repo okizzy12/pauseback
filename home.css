@@ -131,16 +131,21 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 .grip::after { content: ""; height: 30%; width: 5px; background: #bccdef; border-radius: 8px; transform: translateX(4px) }
 .grip:hover::after { background: #86a5e6 }
 
+/* One line per window, in front of everything that plays in it. The blue
+   edge keeps it visible on the white pause symbol and video. */
 .cursor {
-  position: absolute; left: 0; top: calc(var(--top) + 42px); bottom: 0;
+  position: absolute; z-index: 2; left: 0; top: calc(var(--top) + 46px); height: calc(var(--tall) - 46px);
   width: 3px; margin-left: -1.5px; pointer-events: none; will-change: transform;
 }
+.lane .cursor { top: 0; height: 100% }
 .cursor::before, .cursor::after {
   content: ""; position: absolute; background: white; border-radius: 9px;
-  box-shadow: 0 1px 5px #003cd580;
+  box-shadow: 0 0 0 1.5px #1c49e6;
 }
 .cursor::before { inset: 0 }
-.cursor::after { width: 13px; height: 13px; top: -3px; left: -5px }
+.cursor::after { width: 13px; height: 13px; top: -6px; left: -5px }
+.lane .cursor::before { border-radius: 0 }
+.lane .cursor::after { display: none }
 
 /* The setting lives in the window whose audio it changes. */
 .modes {

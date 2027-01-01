@@ -76,7 +76,7 @@ const pen = voice.getContext('2d');
 const pane = desk.querySelector('.pane');
 const story = desk.querySelector('.story p');
 const states = desk.querySelectorAll('.state');
-const cursor = desk.querySelector('.cursor');
+const cursors = desk.querySelectorAll('.cursor');
 const transport = desk.querySelector('.transport');
 const status = document.querySelector('#announcement');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -162,6 +162,7 @@ function measure() {
   center = (top + bottom) / 2;
   amplitude = bottom - top;
   desk.style.setProperty('--top', pane.offsetTop + 'px');
+  desk.style.setProperty('--tall', pane.offsetHeight + 'px');
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
@@ -436,10 +437,10 @@ function schedule() {
 
 function render(time) {
   frame = 0;
-  if (playing && visible && !drag && previousTime != null) {
+  if (playing && visible && previousTime != null) {
     now = (now + (time - previousTime) / 1000 * SPEED) % span;
   }
-  previousTime = playing && visible && !drag ? time : null;
+  previousTime = playing && visible ? time : null;
   const animating = rebound != null;
   let kick = 0, shift = 0;
   if (rebound) {
@@ -477,7 +478,7 @@ function render(time) {
     lastBar = bar;
     dirty = false;
   }
-  cursor.style.transform = 'translateX(' + px(now) + 'px)';
+  for (const cursor of cursors) cursor.style.transform = 'translateX(' + px(now) + 'px)';
   const video = now >= score.start && now < score.end;
   const held = now >= score.start && now < score.resume;
   setText(states[0], held ? { pause: 'Paused', mute: 'Muted', duck: 'Quieter' }[score.mode] : 'Playing');
@@ -489,7 +490,7 @@ function render(time) {
   states[0].classList.toggle('on', !held);
   states[1].classList.toggle('on', video);
   drawVideo();
-  if ((playing && visible && !drag) || rebound != null || trail || raisedAt != null || sizedAt != null || flights.size || lost.length) schedule();
+  if ((playing && visible) || rebound != null || trail || raisedAt != null || sizedAt != null || flights.size || lost.length) schedule();
 }
 
 function settle(shift = 0) {
@@ -521,7 +522,6 @@ clip.addEventListener('pointerdown', event => {
   rebound = null;
   trail = { time: performance.now(), at: [px(score.start), px(score.resume)] };
   dirty = true;
-  previousTime = null;
   schedule();
   move(event);
 });
