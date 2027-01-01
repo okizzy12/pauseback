@@ -1,5 +1,6 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
+import { wearRoom, wearWood } from './worn.js';
 import { solid, STEPS } from './solid.js';
 import { world, body, spot, inside, settle, STEP } from './physics.js';
 import { THINGS } from './things.js';
@@ -16,7 +17,7 @@ const TITLE = { ring: [0, 4, 7, 9, 12, 16], tune: [0, 2, 4, 3, 1, 4, 5, 2, 0, 3,
 // Places are shelves (L left, R right, from the top) or F, the floor. Row 1 stands
 // at the back wall, row 2 near the doorway, and the rest in between.
 const WIDE = {
-  shelves: { L1: [0, .375, .245], L2: [0, .295, .49], L3: [0, .335, .725], R1: [.7, 1, .30], R2: [.69, 1, .585, -3.4] },
+  shelves: { L1: [0, .375, .245, 1.6], L2: [0, .295, .49, -1.2], L3: [0, .335, .725, 2.6], R1: [.7, 1, .30, -1.5], R2: [.69, 1, .585, -5] },
   things: [
     ['iconsBox', 'L1', .2, 0, 0], ['icon3', 'L1', .2, 24, 12], ['cookies', 'L1', .8, 0, 0], ['cookies', 'L1', .47, -62, 0], ['letter-t', 'L1', .7, 8, 60],
     ['speaker', 'L2', .17, 0, 0], ['tape@.8', 'L2', .43, 0, 0], ['video', 'L2', .76, 25, 8],
@@ -89,23 +90,27 @@ function paintRoom() {
   c.fillStyle = '#0a1434'; c.fillRect(0, 0, W, H);
   const bx0 = px(X0, 1), bx1 = px(X1, 1), by0 = py(C, 1), by1 = py(F, 1);
   // Walls of painted boards, a ceiling, and planks on the floor.
-  face(c, [[X0, C, 1], [X1, C, 1], [X1, F, 1], [X0, F, 1]], blend(c, 0, by0, 0, by1, '#a2a9b8', '#929aab', '#7e8799'));
-  face(c, [[X0, C, 0], [X0, C, 1], [X0, F, 1], [X0, F, 0]], blend(c, px(X0, 0), 0, bx0, 0, '#525b70', '#7a8397'));
-  face(c, [[X1, C, 0], [X1, C, 1], [X1, F, 1], [X1, F, 0]], blend(c, px(X1, 0), 0, bx1, 0, '#525b70', '#7a8397'));
-  face(c, [[X0, C, 0], [X1, C, 0], [X1, C, 1], [X0, C, 1]], blend(c, 0, py(C, 0), 0, by0, '#485167', '#697288'));
-  face(c, [[X0, F, 0], [X1, F, 0], [X1, F, 1], [X0, F, 1]], blend(c, 0, by1, 0, py(F, 0), '#656d80', '#828a9c', '#727a8d'));
+  face(c, [[X0, C, 1], [X1, C, 1], [X1, F, 1], [X0, F, 1]], blend(c, 0, by0, 0, by1, '#8f949f', '#7f8591', '#666c7a'));
+  face(c, [[X0, C, 0], [X0, C, 1], [X0, F, 1], [X0, F, 0]], blend(c, px(X0, 0), 0, bx0, 0, '#3a4150', '#626979'));
+  face(c, [[X1, C, 0], [X1, C, 1], [X1, F, 1], [X1, F, 0]], blend(c, px(X1, 0), 0, bx1, 0, '#3a4150', '#626979'));
+  face(c, [[X0, C, 0], [X1, C, 0], [X1, C, 1], [X0, C, 1]], blend(c, 0, py(C, 0), 0, by0, '#343a49', '#555c6c'));
+  face(c, [[X0, F, 0], [X1, F, 0], [X1, F, 1], [X0, F, 1]], blend(c, 0, by1, 0, py(F, 0), '#484e5d', '#5f6676', '#525968'));
   c.lineWidth = 1;
   const groove = (a, b, dark, pale) => { c.strokeStyle = dark; c.beginPath(); c.moveTo(px(a[0], a[2]), py(a[1], a[2])); c.lineTo(px(b[0], b[2]), py(b[1], b[2])); c.stroke(); c.strokeStyle = pale; c.beginPath(); c.moveTo(px(a[0], a[2]) + 1.3, py(a[1], a[2])); c.lineTo(px(b[0], b[2]) + 1.3, py(b[1], b[2])); c.stroke(); };
   const plank = 82 * Math.max(u, .72), many = Math.round((X1 - X0) / plank);
-  for (let i = 1; i < many; i++) groove([mix(X0, X1, i / many), C, 1], [mix(X0, X1, i / many), F, 1], '#5a637788', '#ccd3e066');
+  for (let i = 1; i < many; i++) groove([mix(X0, X1, i / many), C, 1], [mix(X0, X1, i / many), F, 1], '#3b425488', '#aab0bd3a');
   for (let i = 1; i < 5; i++) for (const x of [X0, X1]) groove([x, C, i / 5], [x, F, i / 5], '#414a5f88', '#a8b0c244');
   const wide = Math.round(many * .8);
   for (let i = 1; i < wide; i++) groove([mix(X0, X1, i / wide), F, 0], [mix(X0, X1, i / wide), F, 1], '#495267aa', '#b6bdcc44');
   for (let i = 0; i < wide; i++) { const z = (i * .37 + .22) % 1, a = mix(X0, X1, i / wide), b = mix(X0, X1, (i + 1) / wide); c.strokeStyle = '#49526799'; c.beginPath(); c.moveTo(px(a, z), py(F, z)); c.lineTo(px(b, z), py(F, z)); c.stroke(); }
-  // Skirting board.
+  wearRoom(c, { X0, X1, C, F, px, py, u, tall: plan === TALL });
+  // Skirting board, with a piece broken off.
   const sk = 24 * Math.max(u, .7);
-  face(c, [[X0, F - sk, .985], [X1, F - sk, .985], [X1, F, .985], [X0, F, .985]], blend(c, 0, py(F - sk, 1), 0, py(F, 1), '#d5dae4', '#b0b7c6'));
-  for (const x of [X0, X1]) face(c, [[x, F - sk, 0], [x, F - sk, 1], [x, F, 1], [x, F, 0]], '#8d95a7');
+  face(c, [[X0, F - sk, .985], [X1, F - sk, .985], [X1, F, .985], [X0, F, .985]], blend(c, 0, py(F - sk, 1), 0, py(F, 1), '#9299a8', '#6f7686'));
+  const split = mix(X0, X1, plan === TALL ? .46 : .43), torn = mix(X0, X1, plan === TALL ? .58 : .5);
+  face(c, [[split, F - sk - 1, .98], [split + 12 * u, F - sk * .5, .98], [split - 5 * u, F + 1, .98], [torn, F + 1, .98], [torn + 9 * u, F - sk * .6, .98], [torn - 6 * u, F - sk - 1, .98]], '#1c2130');
+  wearWood(c, [[px(X0, .985), py(F - sk, .985)], [px(X1, .985), py(F - sk, .985)], [px(X1, .985), py(F, .985)], [px(X0, .985), py(F, .985)]], [[px(X0, .985), py(F - sk, .985)], [px(X1, .985), py(F - sk, .985)]], Math.max(u, .6) * .8, 9, 1.1);
+  for (const x of [X0, X1]) face(c, [[x, F - sk, 0], [x, F - sk, 1], [x, F, 1], [x, F, 0]], '#5d6474');
   // Darker where surfaces meet.
   const dim = (x0, y0, x1, y1, w, h, x, y) => { c.fillStyle = blend(c, x0, y0, x1, y1, '#0c184466', '#0c184400'); c.fillRect(x, y, w, h); };
   dim(bx0, 0, bx0 + 70 * u, 0, 70 * u, by1 - by0, bx0, by0); dim(bx1, 0, bx1 - 70 * u, 0, 70 * u, by1 - by0, bx1 - 70 * u, by0);
@@ -135,7 +140,7 @@ function rails(c, side) {
   for (const [top, low] of spans) for (const x of railAt(side)) {
     const x0 = px(x - w / 2, 1), x1 = px(x + w / 2, 1), y0 = py(top, 1), y1 = py(low, 1);
     c.fillStyle = '#1b254544'; c.fillRect(x0 + 2, y0 + 4, x1 - x0, y1 - y0);
-    c.fillStyle = blend(c, x0, 0, x1, 0, '#c9d0de', '#b3bbcc', '#929cb1'); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    c.fillStyle = blend(c, x0, 0, x1, 0, '#8d94a3', '#767e8f', '#565d6e'); c.fillRect(x0, y0, x1 - x0, y1 - y0);
     c.fillStyle = '#6c7690';
     for (let y = top + 9 * u; y < low - 10 * u; y += 21 * u) { c.beginPath(); c.roundRect((x0 + x1) / 2 - 1.5 * u, py(y, 1), 3 * Math.max(u, .75), 9 * u, 1.5 * u); c.fill(); }
   }
@@ -150,7 +155,7 @@ function brackets(c, b) {
       c.fillStyle = '#6c7690'; c.beginPath(); c.arc(px(x, .99), py(y + 19 * u, .99), 2.4 * u, 0, TURN); c.fill();
       return;
     }
-    face(c, q.map(([X, Y, Z]) => [X + w, Y, Z]), '#e6edfb'); face(c, q, '#8c9fca');
+    face(c, q.map(([X, Y, Z]) => [X + w, Y, Z]), '#a1a8b8'); face(c, q, '#555d72');
   });
 }
 function corners(b, z) { // The four corners of a shelf's outline at a depth.
@@ -159,8 +164,8 @@ function corners(b, z) { // The four corners of a shelf's outline at a depth.
 }
 function shelfTop(c, b) {
   const n = corners(b, SHELF), f = corners(b, 1);
-  if (b.y > ey) face(c, [n[0], n[1], f[1], f[0]], blend(c, 0, py(b.y, 1), 0, py(b.y, SHELF), '#8399ca', '#b3c4e8'));
-  if (b.y + b.thick < ey) face(c, [n[3], n[2], f[2], f[3]], blend(c, 0, py(b.y, SHELF), 0, py(b.y, 1), '#465b94', '#2f427a'));
+  if (b.y > ey) face(c, [n[0], n[1], f[1], f[0]], blend(c, 0, py(b.y, 1), 0, py(b.y, SHELF), '#59617a', '#8991a6'));
+  if (b.y + b.thick < ey) face(c, [n[3], n[2], f[2], f[3]], blend(c, 0, py(b.y, SHELF), 0, py(b.y, 1), '#2d3447', '#1e2434'));
   const end = b.side < 0 ? [1, 2] : [0, 3];
   face(c, [n[end[0]], n[end[1]], f[end[1]], f[end[0]]], '#8ba1d0');
   if (b.y > ey) { c.strokeStyle = '#6078ae66'; c.lineWidth = 1; for (const t of [.35, .68]) { const z = mix(SHELF, 1, t), q = corners(b, z); c.beginPath(); c.moveTo(px(q[0][0], z), py(q[0][1], z)); c.lineTo(px(q[1][0], z), py(q[1][1], z)); c.stroke(); } }
@@ -169,9 +174,11 @@ function shelfFront(c, b) {
   const n = corners(b, SHELF);
   c.save(); c.shadowColor = '#08123e88'; c.shadowBlur = 9 * u * D; c.shadowOffsetY = 6 * u * D;
   const y = py(b.y, SHELF);
-  face(c, n, blend(c, 0, y, 0, y + b.thick, '#dfe8fb', '#b9c9ea', '#8fa4d2'));
+  face(c, n, blend(c, 0, y, 0, y + b.thick, '#b9c0cf', '#949cae', '#6b7387'));
   c.restore();
-  c.strokeStyle = '#ffffffb0'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px(n[0][0], SHELF), py(n[0][1], SHELF) + .8); c.lineTo(px(n[1][0], SHELF), py(n[1][1], SHELF) + .8); c.stroke();
+  const on = n.map(([x, y]) => [px(x, SHELF), py(y, SHELF)]);
+  wearWood(c, on, [on[0], on[1]], Math.max(u, .6), 20 + b.name.charCodeAt(0) + b.name.charCodeAt(1) * 7, 1.25);
+  c.strokeStyle = '#ffffff50'; c.lineWidth = 1; c.beginPath(); c.moveTo(px(n[0][0], SHELF), py(n[0][1], SHELF) + .8); c.lineTo(px(n[1][0], SHELF), py(n[1][1], SHELF) + .8); c.stroke();
 }
 function hookPlate(c) {
   const x = px(hatch.coil.x, 1), y = py(hatch.coil.y, 1), s = u * .8;
@@ -195,29 +202,34 @@ function frameDoor() {
   // The wall around it.
   c.fillStyle = '#e9f0fd'; c.fillRect(0, 0, x0, H); c.fillRect(x1, 0, W - x1, H); c.fillRect(0, 0, W, top);
   if (!narrow) {
-    const wall = (a, b, x, w) => { c.fillStyle = blend(c, a, 0, b, 0, '#8ea4d2', '#c6d4ef'); c.fillRect(x, 0, w, H); };
+    const wall = (a, b, x, w) => { c.fillStyle = blend(c, a, 0, b, 0, '#6f7891', '#9aa3b7'); c.fillRect(x, 0, w, H); };
     wall(x0 - wood, x0 - wood - 60, 0, x0 - wood); wall(x1 + wood, x1 + wood + 60, x1 + wood, W - x1 - wood);
   }
   const side = (x, w, flip) => {
     const [a, b] = flip ? [x + w, x] : [x, x + w];
-    c.fillStyle = blend(c, a, 0, b, 0, '#b7c7e8', '#f3f7ff', '#dbe5f9', '#d4dff5', '#eef3fe', '#9db0da'); c.fillRect(x, 0, w, H);
+    c.fillStyle = blend(c, a, 0, b, 0, '#8f98ab', '#cfd5e1', '#b4bccb', '#adb5c5', '#c8cedb', '#788197'); c.fillRect(x, 0, w, H);
   };
   side(x0 - wood, wood, false); side(x1, wood, true);
-  c.fillStyle = blend(c, 0, 0, 0, top, '#f3f7ff', '#dbe5f9', '#a9bbe0');
+  c.fillStyle = blend(c, 0, 0, 0, top, '#c8cedb', '#aeb6c6', '#7d869b');
   c.beginPath(); c.moveTo(x0 - wood, 0); c.lineTo(x1 + wood, 0); c.lineTo(x1, top); c.lineTo(x0, top); c.closePath(); c.fill();
   c.strokeStyle = '#8399ca88'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 - wood * .9, 0); c.lineTo(x0, top); c.moveTo(x1 + wood * .9, 0); c.lineTo(x1, top); c.stroke();
   if (!narrow) { // Hinges on one side, the plate for the latch on the other.
     for (const t of [.17, .8]) { const y = mix(C, F, t); c.fillStyle = '#5f76ac'; c.beginPath(); c.roundRect(x0 - 11, y, 13, 74 * u, 3); c.fill(); c.fillStyle = blend(c, x0 - 10, 0, x0 + 1, 0, '#eef4ff', '#9aafdb'); for (let i = 0; i < 3; i++) { c.beginPath(); c.roundRect(x0 - 10, y + 1 + i * 24.5 * u, 11, 23 * u, 4); c.fill(); } }
     const y = mix(C, F, .5); c.fillStyle = blend(c, 0, y, 0, y + 70 * u, '#f4f8ff', '#93a8d6'); c.beginPath(); c.roundRect(x1 + 3, y, 13, 70 * u, 4); c.fill(); c.fillStyle = '#22356b'; c.beginPath(); c.roundRect(x1 + 6, y + 23 * u, 7, 24 * u, 2); c.fill();
   }
+  // Knocked about by everything that was ever pushed through it.
+  const edge = Math.max(u, .6);
+  if (!narrow) for (const [a, b, n] of [[x0 - wood, x0, 51], [x1, x1 + wood, 57]]) wearWood(c, [[a, 0], [b, 0], [b, F], [a, F]], n === 51 ? [[b, 0], [b, F]] : [[a, 0], [a, F]], edge, n, .8, true);
+  wearWood(c, [[x0 - wood, 0], [x1 + wood, 0], [x1, top], [x0, top]], [[x0, top], [x1, top]], edge, 63, .8, true);
   // The doorstep, where the button sits.
   c.fillStyle = '#07103a66'; c.fillRect(x0, F - 5, x1 - x0, 5);
-  c.fillStyle = blend(c, 0, F, 0, H, '#ffffff', '#dfe8fa', '#c3d1ee'); c.fillRect(0, F, W, H - F);
-  c.fillStyle = '#ffffff'; c.fillRect(0, F, W, 2); c.fillStyle = '#9db1da'; c.fillRect(0, F + 9, W, 1); c.fillStyle = '#ffffffc0'; c.fillRect(0, F + 10, W, 1);
+  c.fillStyle = blend(c, 0, F, 0, H, '#cfd5e1', '#b3bbcc', '#8f99ae'); c.fillRect(0, F, W, H - F);
+  wearWood(c, [[0, F], [W, F], [W, H], [0, H]], [[0, F], [W, F]], edge, 77, .5, true);
+  c.fillStyle = '#e8ecf4'; c.fillRect(0, F, W, 1); c.fillStyle = '#9db1da'; c.fillRect(0, F + 9, W, 1); c.fillStyle = '#ffffff40'; c.fillRect(0, F + 10, W, 1);
 }
 function paintLight() {
   glow = canvas(512, 512); let c = glow.getContext('2d'), f = c.createRadialGradient(256, 256, 0, 256, 256, 256);
-  [[0, '#ffffff'], [.34, '#fbfcff'], [.55, '#e6ebf7'], [.76, '#bcc6de'], [.92, '#8f9bbd'], [1, '#7884a9']].forEach(([t, s]) => f.addColorStop(t, s));
+  [[0, '#ffffff'], [.2, '#f3f5fa'], [.42, '#c6ccd9'], [.64, '#868ea3'], [.84, '#525a72'], [1, '#3a4159']].forEach(([t, s]) => f.addColorStop(t, s));
   c.fillStyle = f; c.fillRect(0, 0, 512, 512);
   soft = canvas(128, 128); c = soft.getContext('2d'); f = c.createRadialGradient(64, 64, 0, 64, 64, 64);
   [[0, '#060f38ff'], [.45, '#060f38cc'], [.75, '#060f3844'], [1, '#060f3800']].forEach(([t, s]) => f.addColorStop(t, s));
@@ -514,7 +526,7 @@ function drawHatch() {
   const { x, y, size } = hatch, open = Math.max(hatch.open, .2), k = near(1), sx = px(x, 1), sy = py(y, 1), s = size * k, x0 = sx - s / 2, y0 = sy - s / 2, e = 7 * u;
   g.setTransform(D, 0, 0, D, 0, 0);
   g.fillStyle = '#0b174655'; g.beginPath(); g.roundRect(x0 - e + 2, y0 - e + 4, s + e * 2, s + e * 2, 5); g.fill();
-  g.fillStyle = blend(g, 0, y0 - e, 0, y0 + s + e, '#dbe6fb', '#9fb3dd'); g.beginPath(); g.roundRect(x0 - e, y0 - e, s + e * 2, s + e * 2, 5); g.fill();
+  g.fillStyle = blend(g, 0, y0 - e, 0, y0 + s + e, '#9aa2b3', '#686f82'); g.beginPath(); g.roundRect(x0 - e, y0 - e, s + e * 2, s + e * 2, 5); g.fill();
   if (hatch.open <= .2) { g.fillStyle = '#e8f0ff'; g.fillRect(x0, y0, s, s); } else {
     g.fillStyle = '#0a1434'; g.fillRect(x0, y0, s, s);
     if (mini) { const src = Math.min(mini.width, mini.height); g.drawImage(mini, (mini.width - src) / 2, 0, src, src, x0, y0, s, s); }
@@ -523,7 +535,8 @@ function drawHatch() {
   hatch.gap = [x0 + Math.cos(ease(open) * 118 * DEG) * s, y0, s];
   const a = ease(open) * 118 * DEG, w = Math.cos(a) * s, big = Math.sin(a) * s * .1;
   g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w, y0 - big); g.lineTo(x0 + w, y0 + s + big); g.lineTo(x0, y0 + s); g.closePath();
-  g.fillStyle = blend(g, x0, y0, x0 + (Math.abs(w) < 1 ? 1 : w), y0 + s, open > .5 ? '#8299cc' : '#8ea5d6', open > .5 ? '#5a71aa' : '#7189c0'); g.fill();
+  g.fillStyle = blend(g, x0, y0, x0 + (Math.abs(w) < 1 ? 1 : w), y0 + s, open > .5 ? '#656d82' : '#747c90', open > .5 ? '#3f465a' : '#4f566a'); g.fill();
+  wearWood(g, [[x0, y0], [x0 + w, y0 - big], [x0 + w, y0 + s + big], [x0, y0 + s]], [[x0, y0 + s], [x0 + w, y0 + s + big]], Math.max(u, .6) * .9, 33, .8);
   g.strokeStyle = '#33488188'; g.lineWidth = 1; g.stroke();
   if (Math.abs(w) > s * .2) {
     const at = (p, q) => [x0 + w * p, y0 + s * q + big * (q - .5) * 2 * p];
@@ -562,7 +575,7 @@ function draw() {
   g.setTransform(D, 0, 0, D, 0, 0);
   g.globalCompositeOperation = 'multiply';
   if (strong < 1) { g.fillStyle = `rgb(${mix(38, 255, strong) | 0},${mix(52, 255, strong) | 0},${mix(112, 255, strong) | 0})`; g.fillRect(0, 0, W, H); }
-  if (strong > 0) { g.globalAlpha = strong; const sy = .96; g.drawImage(glow, x - reach, y - reach * sy, reach * 2, reach * 2 * sy); g.fillStyle = '#7884a9'; if (x - reach > 0) g.fillRect(0, 0, x - reach, H); if (x + reach < W) g.fillRect(x + reach, 0, W, H); if (y + reach * sy < H) g.fillRect(Math.max(0, x - reach), y + reach * sy, Math.min(W, reach * 2), H); g.globalAlpha = 1; }
+  if (strong > 0) { g.globalAlpha = strong; const sy = .96; g.drawImage(glow, x - reach, y - reach * sy, reach * 2, reach * 2 * sy); g.fillStyle = '#3a4159'; if (x - reach > 0) g.fillRect(0, 0, x - reach, H); if (x + reach < W) g.fillRect(x + reach, 0, W, H); if (y + reach * sy < H) g.fillRect(Math.max(0, x - reach), y + reach * sy, Math.min(W, reach * 2), H); g.globalAlpha = 1; }
   g.globalCompositeOperation = 'source-over';
   if (strong < .5 && hatch.open <= .2) { // Light from behind the small door.
     const [hx, hy, hs] = hatch.gap, end = px(hatch.x, 1) + hs / 2;
@@ -599,6 +612,17 @@ function tick(now) {
   place();
   if ((busy || pending) && seen) frame = requestAnimationFrame(tick); else { before = 0; trim(W < 700 ? 16e6 : 45e6); }
 }
+// A bad connection: now and then the bulb dips, comes back, and dips again. Never
+// more than three dips in any second, and not at all with reduced motion.
+let fault = { list: [], at: 0 };
+const DIPS = [[[.12, .25], [.3, 1], [.1, .5], [.5, 1]], [[.34, .12], [.4, .85], [.12, .2], [.6, 1]], [[.1, .55], [.5, 1]], [[.09, .3], [.33, 1], [.09, .3], [.34, .8], [.7, .1], [.3, 1]]];
+function flicker(dt) {
+  if (!fault.list.length) return 1;
+  fault.at += dt;
+  while (fault.list.length && fault.at > fault.list[0][0]) { fault.at -= fault.list[0][0]; fault.list.shift(); if (audio && fault.list[0]?.[1] < .5) tone(1900, .012, .03, 'square', 900); }
+  return fault.list[0]?.[1] ?? 1;
+}
+function failing() { later(900 + 3800 * Math.random(), () => { if (light && seen && !frozen && !still) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
 function advance(dt) {
   let busy = false;
   if (!frozen) {
@@ -632,7 +656,8 @@ function advance(dt) {
   }
   for (const t of things) { const to = t.key === 'toggle' ? t.on : t.pick; if (t.knob !== to) { const d = dt * 6; t.knob = Math.abs(to - t.knob) < d ? to : t.knob + Math.sign(to - t.knob) * d; busy = true; } }
   if (hatch.open !== hatch.want) { const d = dt * 2.2; hatch.open = Math.abs(hatch.want - hatch.open) < d ? hatch.want : hatch.open + Math.sign(hatch.want - hatch.open) * d; busy = true; if (hatch.open === hatch.want && hatch.open) later(250, run); }
-  const lamp1 = light ? 1 : 0; if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 9 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 9; busy = true; }
+  const lamp1 = light ? flicker(dt) : 0; if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 16 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 16; busy = true; }
+  if (light && fault.list.length) busy = true;
   return busy || !!held || (!frozen && (sim.awake() || rope.quiet < 40));
 }
 function rest() { // No motion wanted: work out where everything ends up, and show that.
@@ -896,6 +921,7 @@ export function open(element, mend) {
     clearTimeout(sizing); timers.delete(sizing);
     sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); run(); });
   });
+  fault = { at: 0, list: still ? [] : DIPS[1].map(d => [...d]) }; if (!still) failing();
   size.observe(root);
   life.signal.addEventListener('abort', () => { eyes.disconnect(); size.disconnect(); });
   run();
