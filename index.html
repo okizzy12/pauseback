@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Pause your background audio when another tab or app makes sound. Pick up where you left off with this free Chrome extension.">
+  <meta name="description" content="Free Chrome extension that pauses your music when another tab or app makes sound, and resumes it when the sound stops.">
   <title>Pauseback · Companion app</title>
   <link rel="icon" href="icons/256.png">
   <link rel="stylesheet" href="site.css">
@@ -35,10 +35,10 @@
           <svg viewBox="0 0 34 24" aria-hidden="true"><path d="M2 10v4m6-9v14m6-17v20m6-14v8m6-11v14m6-10v6"/></svg>
           Free Chrome extension
         </p>
-        <h1>Never lose<br>your <span>place.<svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true">
+        <h1>Auto-pause<br>your <span>music.<svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true">
           <path d="M2 20C57 1 184-8 289 12Q307 17 297 22C195 8 91 14 9 26Q0 27 2 20Z"/>
         </svg></span></h1>
-        <p class="lede"><span data-brand>Pauseback</span> pauses your background audio when another tab or app makes sound, then brings it back where you left off.</p>
+        <p class="lede"><span data-brand>Pauseback</span> pauses your music when another tab or app makes sound. When the sound stops, the music resumes from the same spot.</p>
         <a class="button" id="store-link" role="link" aria-disabled="true">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a1 1 0 0 1 1-1h4a2.6 2.6 0 1 1 5 0h4a1 1 0 0 1 1 1v4a2.6 2.6 0 1 1 0 5v5a1 1 0 0 1-1 1h-4a2.6 2.6 0 1 0-5 0H5a1 1 0 0 1-1-1v-5a2.6 2.6 0 1 0 0-5Z"/></svg>
           <span>Coming soon to the Chrome Web Store</span>
@@ -47,8 +47,8 @@
 
       <section class="demo" aria-label="Interactive demo" data-state="playing">
         <div class="demo-head">
-          <h2>Try it out</h2>
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6V3L8.5 5M5 9H3v6h3l5 5v-6m5-7q2 2 1 5m2-8q4 4 2 11M2 2l20 20"/></svg>Silent demo</span>
+          <h2>Demo</h2>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6V3L8.5 5M5 9H3v6h3l5 5v-6m5-7q2 2 1 5m2-8q4 4 2 11M2 2l20 20"/></svg>No sound</span>
         </div>
         <fieldset>
           <legend>What should your music do when the video plays?</legend>
@@ -93,8 +93,8 @@
       <h2>How it works</h2>
       <ol>
         <li><h3>Choose your audio</h3><p>Start a playlist or podcast on a site like YouTube. Open <span data-brand>Pauseback</span> and choose <strong>Use this tab</strong>.</p></li>
-        <li><h3>Play something else</h3><p>Start a video in another tab. Your music pauses automatically. Prefer to mute it or turn it down? Pick a mode in Preferences.</p></li>
-        <li><h3>Pick up where you left off</h3><p>When the other sound stops, your paused track resumes at the same spot. The volume rises gently.</p></li>
+        <li><h3>Play something else</h3><p>Start a video in another tab and your music pauses. In Preferences you can set it to mute or get quieter instead.</p></li>
+        <li><h3>Stop the other sound</h3><p>Your music waits 2 seconds, resumes from the same spot and fades in over 3 seconds. You can change both times.</p></li>
       </ol>
     </section>
 
@@ -103,8 +103,8 @@
         <div class="split">
           <div>
             <p class="eyebrow">Free companion app</p>
-            <h2>Beyond the browser</h2>
-            <p>Choose music from Spotify or VLC, or let a call in another app pause your music in Chrome. If you only use tabs, the extension is all you need.</p>
+            <h2>For desktop apps</h2>
+            <p>You need this only if your music or the other sound comes from a desktop app, such as Spotify, VLC or Zoom. For Chrome tabs, the extension is enough.</p>
           </div>
           <div>
             <div class="downloads">
@@ -143,7 +143,7 @@
       <h2>FAQ</h2>
       <div>
         <details><summary>Is it free?</summary><p>Yes. Both the Chrome extension and the companion app are free.</p></details>
-        <details><summary>What’s the difference between pause and mute?</summary><p>Pause holds your place. Mute keeps your track moving in silence. Choose <strong>Get quieter</strong> to keep a little music underneath a video.</p></details>
+        <details><summary>What’s the difference between pause and mute?</summary><p>Pause stops the track and resumes from the same spot. Mute keeps the track playing without sound, so you miss that part. <strong>Get quieter</strong> lowers the volume and keeps playing.</p></details>
         <details><summary>Can I change how fast the music comes back?</summary><p>Yes. In Preferences, choose how long to wait and how quickly to bring the volume back up.</p></details>
         <details><summary>Why does one site only mute?</summary><p>Some players don’t let <span data-brand>Pauseback</span> pause them. It can still mute the tab. <a href="support/">See troubleshooting tips</a>.</p></details>
       </div>

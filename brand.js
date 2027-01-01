@@ -1,7 +1,7 @@
 // Generated from branding.json.
 export const BRAND = Object.freeze({
   "displayName": "Pauseback",
-  "tagline": "Your audio steps aside, then comes back.",
+  "tagline": "Pauses your music when something else plays.",
   "description": "Pauses your background audio when something else makes sound, then brings it back.",
   "version": "3.0.1",
   "store": {
