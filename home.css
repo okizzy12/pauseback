@@ -133,19 +133,19 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 
 /* First visit: a note that sketches itself in by the bar, then leaves. */
 .nudge {
-  /* The arrow's tip is 10 units down its drawing: put that on the bar's centre. */
+  /* Sketched by hand: aimed at the bar, but a little tilted and off centre. */
   --unit: 1px;
   position: absolute; top: calc(50% - 10 * var(--unit)); display: flex; align-items: flex-end; gap: 3px;
   color: #cfe0ff; pointer-events: none; transition: opacity .2s; animation: pass 5s both;
 }
-.nudge svg { width: calc(46 * var(--unit)); height: calc(34 * var(--unit)); stroke-width: 2.6 }
-.nudge path { stroke-dasharray: 1; animation: sketch .5s .15s ease-out both }
-.nudge path + path { animation: sketch .22s .6s ease-out both }
+.nudge svg { width: calc(46 * var(--unit)); height: calc(34 * var(--unit)); stroke-width: 2.6; rotate: 5deg }
 .nudge span { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; line-height: 1; white-space: nowrap; rotate: -5deg }
 .nudge.gone { opacity: 0; animation: none }
 @keyframes pass { 0%, 100% { opacity: 0 } 6%, 90% { opacity: 1 } }
 @keyframes sketch { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
 @media (prefers-reduced-motion: no-preference) {
+  .nudge path { stroke-dasharray: 1; animation: sketch .5s .15s ease-out both }
+  .nudge path + path { animation: sketch .22s .6s ease-out both }
   .clip:has(+ .nudge:not([hidden], .gone)) .grip::after { animation: tug .7s .9s ease-in-out 2 }
   @keyframes tug { 45% { transform: translateX(8px); background: #6f97ff } }
 }
@@ -188,7 +188,7 @@ header .brand { font-size: 1.75rem; font-weight: 790; letter-spacing: -.034em }
 [data-theme="dark"] .shot img { box-shadow: 0 0 0 1px var(--rule), 0 18px 40px #0006 }
 
 /* Set by reveal.js until the element is first scrolled to. */
-.waiting { opacity: 0 }
+@media screen { .waiting { opacity: 0 } }
 #companion { overflow-x: clip }
 
 .how { padding-block: clamp(3.5rem, 7vw, 6.5rem) }

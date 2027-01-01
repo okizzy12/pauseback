@@ -130,16 +130,19 @@ function edit(start, length, mode = score.mode) {
 
 // A passing note beside the bar, on a visitor's first look at the demo only.
 // It leaves by itself after a few seconds, or as soon as the video is moved.
-const HINTED = 'pauseback-demo-note';
+const HINTED = 'pauseback-demo-tip';
 let hinted = false;
 try { hinted = localStorage.getItem(HINTED) === '1'; } catch { /* Show it. */ }
-function dismissNudge() {
+function remember() {
   hinted = true;
   try { localStorage.setItem(HINTED, '1'); } catch { /* It may show next time. */ }
+}
+function dismissNudge() {
+  remember();
   if (!nudge.hidden) nudge.classList.add('gone');
 }
 nudge.addEventListener('animationend', event => {
-  if (event.target === nudge) { nudge.hidden = true; dismissNudge(); }
+  if (event.target === nudge) nudge.hidden = true;
 });
 nudge.addEventListener('transitionend', event => {
   if (event.target === nudge) nudge.hidden = true;
@@ -147,7 +150,11 @@ nudge.addEventListener('transitionend', event => {
 new IntersectionObserver(([entry], observer) => {
   if (!entry.isIntersecting) return;
   observer.disconnect();
-  setTimeout(() => { if (!hinted) nudge.hidden = false; }, 1100);
+  setTimeout(() => {
+    if (hinted) return;
+    nudge.hidden = false;
+    remember();
+  }, 1100);
 }, { threshold: .8 }).observe(clip);
 
 function describe() {
