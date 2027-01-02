@@ -1,7 +1,7 @@
 // What stands in front of the closet: a wall that is barely holding together and
 // a door for staff only. Try the door and the wall comes down around it. The door
 // is left standing by itself, for a while.
-import { dice, ragged, trace, peel, bricks, laths, crack, damp, trickle, mould, speck, wearWood, mix } from './worn.js';
+import { dice, ragged, trace, peel, bricks, laths, crack, damp, trickle, mould, speck, wearWood, mix } from './worn.js?v=d22a7721';
 const SILENCE = 2700; // How long the door stands there.
 
 function sheet(w, h, scale) { const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale); const g = c.getContext('2d'); g.scale(scale, scale); return [c, g]; }
@@ -48,25 +48,25 @@ export function putUp(stage, { later, still, sound, say, onFall, onLand, onGone 
     // The wall, with a hole where the door is.
     const [front, c] = sheet(W, F, scale), at = (x, y) => [W * x, F * y];
     let f = c.createLinearGradient(0, 0, 0, F); f.addColorStop(0, '#6f7789'); f.addColorStop(.6, '#7d8597'); f.addColorStop(1, '#4c5466'); c.fillStyle = f; c.fillRect(0, 0, W, F);
-    for (let i = 0; i < 60; i++) { const [x, y] = at(random(), random()), r = (50 + 150 * random()) * k; f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, random() < .62 ? '#1e253730' : '#c9d0de1e'); f.addColorStop(1, '#00000000'); c.fillStyle = f; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 26; i++) { const [x, y] = at(random(), random()), r = (90 + 150 * random()) * k; f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, random() < .62 ? '#1e253730' : '#c9d0de1e'); f.addColorStop(1, '#00000000'); c.fillStyle = f; c.fillRect(x - r, y - r, r * 2, r * 2); }
     for (const x of tall ? [.5] : [.245, .755]) { c.fillStyle = '#1b223499'; c.fillRect(W * x - 1.5, 0, 3, F); c.fillStyle = '#c5ccd940'; c.fillRect(W * x + 1.5, 0, 1.5, F); } // Sheets that do not quite meet.
     damp(c, random, ...at(.14, .02), W * .17, F * .22, k, 1.3); damp(c, random, ...at(.86, .1), W * .15, F * .26, k, 1.2);
-    for (let i = 0; i < 24; i++) trickle(c, random, ...at(random(), random() * .35), F * (.15 + .5 * random()), k);
-    const holes = tall ? [[.13, .1, .15, .07, 'brick'], [.9, .36, .1, .09, 'lath'], [.07, .7, .09, .1, 'brick']] : [[.13, .3, .075, .15, 'brick'], [.87, .66, .07, .15, 'lath'], [.05, .88, .09, .13, 'brick'], [.68, .1, .05, .08, 'lath'], [.96, .2, .05, .12, 'brick']];
+    for (let i = 0; i < 5; i++) trickle(c, random, ...at(random(), random() * .35), F * (.15 + .5 * random()), k);
+const holes = tall ? [[.13, .12, .14, .065, 'brick'], [.92, .5, .08, .08, 'lath']] : [[.13, .34, .075, .15, 'brick'], [.88, .7, .065, .14, 'lath']];
     for (const [x, y, rx, ry, what] of holes) {
       const [cx, cy] = at(x, y), b = [cx - rx * W * 1.7, cy - ry * F * 1.7, cx + rx * W * 1.7, cy + ry * F * 1.7];
       peel(c, random, ragged(random, cx, cy, rx * W, ry * F, 30), k, () => (what === 'brick' ? bricks : laths)(c, random, ...b, k));
-      for (let i = 0; i < 2; i++) { const a = random() * 6.3; crack(c, random, cx + Math.cos(a) * rx * W, cy + Math.sin(a) * ry * F, a, (70 + 120 * random()) * k, k); }
+      { const a = random() * 6.3; crack(c, random, cx + Math.cos(a) * rx * W, cy + Math.sin(a) * ry * F, a, (70 + 120 * random()) * k, k); }
     }
-    for (let i = 0; i < 34; i++) { const [x, y] = at(random(), random()); peel(c, random, ragged(random, x, y, (3 + 12 * random()) * k, (3 + 12 * random()) * k, 11, .6), k * .55, () => { c.fillStyle = '#454c5e'; c.fillRect(x - 40 * k, y - 40 * k, 80 * k, 80 * k); }); }
-    crack(c, random, x0, y0 + 8, -2.3, F * .36, k, 2.8); crack(c, random, x0 + dw, y0 + 20, -.7, F * .34, k, 2.6); crack(c, random, x0 + dw, F * .6, .2, W * .14, k, 2.2);
-    mould(c, random, 0, F, 130 * k, k); mould(c, random, W, 0, 120 * k, k); speck(c, random, 0, 0, W, F, 500, k, '#171e2f');
+    for (let i = 0; i < 5; i++) { const [x, y] = at(random(), random()); peel(c, random, ragged(random, x, y, (3 + 12 * random()) * k, (3 + 12 * random()) * k, 11, .6), k * .55, () => { c.fillStyle = '#454c5e'; c.fillRect(x - 40 * k, y - 40 * k, 80 * k, 80 * k); }); }
+    crack(c, random, x0 + dw, y0 + 20, -.7, F * .34, k, 2.6); // One big crack, from the corner of the door.
+    speck(c, random, 0, 0, W, F, 90, k, '#171e2f');
     // Repairs that fool nobody.
-    plank(c, random, ...at(tall ? .2 : .3, tall ? .27 : .22), 210 * k, 34 * k, -.16, k); plank(c, random, ...at(tall ? .86 : .78, tall ? .8 : .4), 230 * k, 36 * k, .21, k); if (!tall) plank(c, random, ...at(.2, .68), 190 * k, 32 * k, .09, k);
-    for (const [x, y, l, t] of tall ? [[.5, .07, 90, 1.4], [.1, .5, 80, .5], [.93, .6, 70, -.6]] : [[.245, .5, 96, .12], [.245, .58, 90, -.2], [.755, .22, 100, .08], [.755, .86, 92, -.14], [.39, .1, 84, .9]]) tape(c, random, ...at(x, y), l * k, 27 * k, t);
+    plank(c, random, ...at(tall ? .84 : .79, tall ? .24 : .3), 230 * k, 36 * k, .17, k);
+    for (const [x, y, l, t] of tall ? [[.13, .5, 80, .5]] : [[.245, .72, 96, .12]]) tape(c, random, ...at(x, y), l * k, 27 * k, t);
     // Small gaps, with the light of the closet in them.
     c.globalCompositeOperation = 'destination-out';
-    for (const [x, y, rx, ry] of tall ? [[.13, .1, 13, 9], [.9, .37, 8, 15]] : [[.13, .3, 20, 13], [.875, .68, 11, 22], [.69, .1, 15, 8]]) { trace(c, ragged(random, ...at(x, y), rx * k, ry * k, 12, .7)); c.fill(); }
+    for (const [x, y, rx, ry] of tall ? [[.13, .12, 13, 9]] : [[.13, .34, 20, 13]]) { trace(c, ragged(random, ...at(x, y), rx * k, ry * k, 12, .7)); c.fill(); }
     c.fillRect(x0, y0, dw, dh); c.globalCompositeOperation = 'source-over';
     const [behind, b] = sheet(W, F, .6); // Seen for a moment as it goes over.
     b.fillStyle = '#39405180'; b.fillStyle = '#3d4456'; b.fillRect(0, 0, W, F); for (let x = 0; x < W; x += 92 * k) { b.fillStyle = '#6b7388'; b.fillRect(x, 0, 17 * k, F); b.fillStyle = '#1d2436'; b.fillRect(x + 17 * k, 0, 4 * k, F); } b.clearRect(W - x0 - dw, y0, dw, dh);
@@ -76,15 +76,15 @@ export function putUp(stage, { later, still, sound, say, onFall, onLand, onGone 
     const [panel, d] = sheet(dw, dh, scale);
     f = d.createLinearGradient(0, 0, dw, 0); f.addColorStop(0, '#7b8498'); f.addColorStop(.5, '#a5adbd'); f.addColorStop(1, '#6b7388'); d.fillStyle = f; d.fillRect(0, 0, dw, dh);
     wearWood(d, [[0, 0], [dw, 0], [dw, dh], [0, dh]], [[0, 0], [0, dh]], k, 41, .7, true);
-    const a0 = jamb, a1 = dw - jamb, b0 = jamb, b1 = dh - 7 * k, lean = 3 * k; // It hangs a little crooked.
+    const a0 = jamb, a1 = dw - jamb, b0 = jamb, b1 = dh - 7 * k;
     d.fillStyle = '#060a18'; d.fillRect(a0 - 2, b0 - 2, a1 - a0 + 4, b1 - b0 + 9 * k);
-    const leaf = [[a0 + 1, b0 + lean], [a1 - 2, b0 + 1], [a1 - 1, b1 - lean], [a0 + 2, b1]];
+    const leaf = [[a0 + 1, b0 + 1], [a1 - 1, b0 + 1], [a1 - 1, b1], [a0 + 1, b1]];
     f = d.createLinearGradient(a0, 0, a1, dh); f.addColorStop(0, '#33488a'); f.addColorStop(.5, '#25356c'); f.addColorStop(1, '#18244f'); trace(d, leaf); d.fillStyle = f; d.fill();
     d.save(); trace(d, leaf); d.clip();
     const inner = a1 - a0, panels = [[.13, .5, .74, .18], [.13, .72, .74, .22]];
     for (const [x, y, w, h] of panels) { const X = a0 + inner * x, Y = dh * y, w1 = inner * w, h1 = dh * h; d.fillStyle = '#121c40'; d.fillRect(X, Y, w1, h1); d.fillStyle = '#2b3c78'; d.fillRect(X + 4 * k, Y + 4 * k, w1 - 5 * k, h1 - 5 * k); f = d.createLinearGradient(0, Y, 0, Y + h1); f.addColorStop(0, '#1d2a59'); f.addColorStop(1, '#2c3e7c'); d.fillStyle = f; d.fillRect(X + 8 * k, Y + 8 * k, w1 - 16 * k, h1 - 16 * k); }
-    for (let i = 0; i < 12; i++) { const x = mix(a0, a1, random()), y = mix(b0, b1, random()); peel(d, random, ragged(random, x, y, (4 + 15 * random()) * k, (5 + 20 * random()) * k, 13, .6), k * .55, () => { d.fillStyle = '#6a7186'; d.fillRect(x - 60 * k, y - 60 * k, 120 * k, 120 * k); }); }
-    for (let i = 0; i < 9; i++) trickle(d, random, mix(a0, a1, random()), mix(b0, dh * .5, random()), dh * .3, k); mould(d, random, a0, b1, 80 * k, k);
+    for (let i = 0; i < 3; i++) { const x = mix(a0, a1, random()), y = mix(b0, b1, random()); peel(d, random, ragged(random, x, y, (4 + 15 * random()) * k, (5 + 20 * random()) * k, 13, .6), k * .55, () => { d.fillStyle = '#6a7186'; d.fillRect(x - 60 * k, y - 60 * k, 120 * k, 120 * k); }); }
+    for (let i = 0; i < 2; i++) trickle(d, random, mix(a0, a1, random()), mix(b0, dh * .5, random()), dh * .3, k);
     wearWood(d, leaf, [leaf[3], leaf[2]], k, 44, .55);
     d.restore();
     for (const t of [.14, .8]) { d.fillStyle = '#0a1022'; d.fillRect(a0 - 5 * k, dh * t, 12 * k, 46 * k); f = d.createLinearGradient(a0 - 6 * k, 0, a0 + 6 * k, 0); f.addColorStop(0, '#596176'); f.addColorStop(.5, '#aeb6c6'); f.addColorStop(1, '#4a5166'); d.fillStyle = f; d.fillRect(a0 - 6 * k, dh * t, 11 * k, 44 * k); }
@@ -116,20 +116,16 @@ export function putUp(stage, { later, still, sound, say, onFall, onLand, onGone 
     if (falling) return; falling = true; door.disabled = true; sound.wake(); say('');
     if (still) { onFall(); clear(); return; }
     // The handle is tried. The door does not open. Something else gives.
-    play(knob, [{ rotate: '0deg' }, { rotate: '34deg', offset: .2 }, { rotate: '0deg', offset: .42 }, { rotate: '38deg', offset: .62 }, { rotate: '6deg' }], { duration: 560 });
-    play(door, [0, -2, 2.5, -2, 1.5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260, delay: 110, iterations: 2, fill: 'none' });
-    sound.rattle(); later(330, sound.rattle);
+    play(knob, [{ rotate: '0deg' }, { rotate: '34deg', offset: .2 }, { rotate: '0deg', offset: .42 }, { rotate: '38deg', offset: .62 }, { rotate: '0deg' }], { duration: 560 });
+    sound.rattle();
     later(760, () => { sound.creak(); dust(0, box.clientWidth, 9, 26); });
     const start = 760;
     later(start, () => {
       const fall = topple(wall, 5, 620, 640);
       later(430, onFall);
       later(fall - 30, () => { wall.style.visibility = 'hidden'; shake(20); dust(0, box.clientWidth, 46, 74); sound.slam(1); onLand(1); });
-      // Nothing happens.
-      const land = fall - 30;
-      later(land + SILENCE * .5, () => { sound.squeak(); play(door, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(.9deg)', offset: .5 }, { transform: 'rotate(.35deg)' }], { duration: 520, easing: 'ease-in-out' }); });
+      const land = fall - 30; // Then nothing happens. The door just stands there.
       later(land + SILENCE, () => {
-        sound.creak(.8);
         const down = topple(door, 6, 560, 520), width = door.offsetWidth, left = door.offsetLeft;
         later(down - 25, () => { shake(12); dust(left - 60, left + width + 60, 26, 58); sound.slam(.8); onLand(.6); clear(); });
       });

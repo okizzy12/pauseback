@@ -1,11 +1,11 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
-import { wearRoom, wearWood } from './worn.js';
-import { putUp } from './front.js';
-import { visit } from './guest.js';
-import { solid, STEPS } from './solid.js';
-import { world, body, spot, inside, settle, STEP } from './physics.js';
-import { THINGS } from './things.js';
+import { wearRoom, wearWood } from './worn.js?v=d22a7721';
+import { putUp } from './front.js?v=d22a7721';
+import { visit } from './guest.js?v=d22a7721';
+import { solid, STEPS } from './solid.js?v=d22a7721';
+import { world, body, spot, inside, settle, STEP } from './physics.js?v=d22a7721';
+import { THINGS } from './things.js?v=d22a7721';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13,7 +13,6 @@ const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 const TURN = Math.PI * 2, DEG = Math.PI / 180;
 const MAIN = .46, BACK = .84, FRONT = .33, NEAR = .12, SHELF = .28; // How deep in the closet: 0 is the doorway, 1 the back wall.
-const TITLE = { ring: [0, 4, 7, 9, 12, 16], tune: [0, 2, 4, 3, 1, 4, 5, 2, 0, 3, 4, 1, 2, 5, 3, 0] };
 
 // Where everything was dumped: [thing@size, place, along, angle, height above it, row]
 // Places are shelves (L left, R right, from the top) or F, the floor. Row 1 stands
@@ -29,8 +28,8 @@ const WIDE = {
     ['lettersBox', 'F', .085, 92, 0], ['letter-u', 'F', .115, 75, 12], ['letter-H@.92', 'F', .18, -10, 0], ['letter-w@.92', 'F', .295, -14, 0],
     ['icon1', 'F', .25, 12, 0, 1], ['window', 'F', .635, -47, 0, 1], ['icon2', 'F', .76, 0, 0, 1], ['floor1', 'F', .86, 0, 0, 1], ['switch', 'F', .95, 82, 0, 1],
     ['four', 'F', .526, -26, 0], ['four2', 'F', .752, 14, 0],
-    ['crate', 'F', .865, 0, 0], ['bar1', 'F', .84, 12, 20], ['bar2', 'F', .865, -8, 20], ['bar5', 'F', .895, -14, 20], ['toggle', 'F', .87, 32, 130],
-    ['spinner', 'F', .955, 0, 0, 2], ['bar4', 'F', .84, 88, 0, 2], ['floor2@.7', 'F', .03, 0, 0, 2]
+    ['crate', 'F', .865, 0, 0], ['toggle', 'F', .87, 32, 130],
+    ['spinner', 'F', .955, 0, 0, 2], ['floor2@.7', 'F', .03, 0, 0, 2]
   ],
   live: [['zero', 'F', .6, 46, 0, 2, { vx: 20, vy: 0, w: 1 }], ['letter-o@.92', 'F', .24, 0, 20, 0, { vx: 10, vy: 0, w: 2 }]],
   edge: ['tape2', 'L1', .9, 0, 59], coil: [.415, .4], hatch: [.5, 176, 150], bulb: [.5, 128],
@@ -46,7 +45,7 @@ const TALL = {
     ['lettersBox@.85', 'F', .1, 92, 0], ['letter-u@.85', 'F', .13, 80, 12], ['letter-w@.8', 'F', .23, 12, 0, 2],
     ['window', 'F', .72, 64, 0, 1], ['icon2', 'F', .88, 8, 0, 1], ['icon1', 'F', .19, 12, 0, 1],
     ['four@.72', 'F', .36, -26, 0], ['four2@.72', 'F', .66, 20, 0],
-    ['crate@.8', 'F', .86, 0, 0], ['bar1@.8', 'F', .83, 12, 20], ['pointer@.8', 'F', .88, -10, 20], ['bar4', 'F', .84, 88, 0, 2]
+    ['crate@.8', 'F', .86, 0, 0], ['pointer@.8', 'F', .88, -10, 20], 
   ],
   live: [['zero@.72', 'F', .445, 46, 0, 2, { vx: 15, vy: 0, w: 1 }]],
   edge: ['tape2', 'L2', .93, 0, 0], coil: [.325, .33], hatch: [.4, 106, 168], bulb: [.72, 92],
@@ -56,7 +55,7 @@ const TALL = {
 const shapes = new Map(); let shapesAt = 0;
 let keys = false, host, root, view, g, life, mendIt, timers, frame, seen, still, audio, out, lastThud;
 let W, H, D, u, X0, X1, F, C, ex, ey, plan, sill, set, rim, glow, soft;
-let sim, things, boards, rope, bulb, light, hatch, edge, rocker, held, chosen, frozen, left, before, clock, tune, video, hint, pending, drops, order, strong;
+let sim, things, boards, rope, bulb, hatch, edge, rocker, held, chosen, frozen, left, before, clock, hint, pending, drops, order, strong;
 const $ = name => root.querySelector('.cl-' + name);
 const later = (ms, run) => { const id = setTimeout(() => { timers.delete(id); run(); }, ms); timers.add(id); return id; };
 
@@ -383,6 +382,10 @@ function ropeStep() {
 
 /* Drawing. */
 const lamp = () => [bulb.x + Math.sin(bulb.a) * bulb.long, bulb.y + Math.cos(bulb.a) * bulb.long];
+// Where the light comes from. Once the bulb is dead, only from behind the small door.
+let dead = false, map = null;
+const source = () => (dead ? [hatch.x + hatch.size * .4, hatch.y] : lamp());
+const spill = () => (dead ? .6 + .4 * ease(hatch.open) : ease(hatch.open));
 let spend = 0;
 function lit(s, turn, t) { // The picture for this angle, or the nearest one there is when time is short.
   const step = ((Math.round(turn / TURN * STEPS) % STEPS) + STEPS) % STEPS;
@@ -399,7 +402,7 @@ function trim(most) {
   let sum = all.reduce((a, s) => a + s.cache.size * weigh(s), 0);
   for (let keep = 8; sum > most && keep > 1; keep--) for (const s of all) while (s.cache.size > keep && sum > most) { s.cache.delete(s.cache.keys().next().value); sum -= weigh(s); }
 }
-function aim(x, y) { const [lx, ly] = lamp(); return clamp(Math.atan2(lx - x, Math.max(20, y - ly)), -1.15, 1.15) * .9; }
+function aim(x, y) { const [lx, ly] = source(); return clamp(Math.atan2(lx - x, Math.max(20, y - ly)), -1.15, 1.15) * .9; }
 function stamp(image, s, x, y, z, a, size = 1) {
   const k = near(z) * D * u * size, c = Math.cos(a) * k, n = Math.sin(a) * k;
   g.setTransform(c, n, -n, c, px(x, z) * D, py(y, z) * D);
@@ -412,7 +415,7 @@ function slab(s, x, y, a, zf, zb, size = 1, top = true, turn = null) {
 }
 const centre = t => spot(t.b);
 function shadows(t, pass) {
-  const [x, y] = centre(t), b = t.b, s = t.s.shadow, [lx, ly] = lamp(), w = (strong ?? 1);
+  const [x, y] = centre(t), b = t.b, s = t.s.shadow, [lx, ly] = source(), w = Math.max(strong ?? 1, spill() * .8);
   if (!w) return;
   if (pass === 'wall') {
     const gap = 1 - t.z, ox = (x - lx) * .2 * gap, oy = Math.max(6 * u, (y - ly) * .16 * gap);
@@ -447,8 +450,8 @@ function leans() {
   return list;
 }
 function press(t, list) {
-  if (!list || !strong || t.b.held) return;
-  g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = .6 * strong;
+  if (!list || t.b.held) return;
+  g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = .6 * Math.max(strong, spill() * .8);
   for (const { under, l, r, y } of list) { const z = Math.max(.01, under.z - under.half), m = 15 * u, x0 = px(l - m, z), x1 = px(r + m, z); g.drawImage(soft, x0, py(y, z) - 9 * u, x1 - x0, 18 * u); }
   g.globalAlpha = 1;
 }
@@ -456,7 +459,7 @@ function quad(points, fill) { g.beginPath(); for (const [x, y, z] of points) g.l
 const local = (t, x, y) => { const [cx, cy] = centre(t), c = Math.cos(t.b.a), s = Math.sin(t.b.a); return [cx + (x * c - y * s) * u * t.k, cy + (x * s + y * c) * u * t.k]; };
 function flap(t, from, to, zf, zb, cast = 0) {
   let a = local(t, ...from), b = local(t, ...to); b = [b[0], Math.min(b[1], F - 2)];
-  const [lx, ly] = lamp(), nx = -(b[1] - a[1]), ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1, up = Math.abs(((lx - a[0]) * nx + (ly - a[1]) * ny) / l / Math.hypot(lx - a[0], ly - a[1])), k = clamp(.5 + up * .55 - cast, .4, 1);
+  const [lx, ly] = source(), nx = -(b[1] - a[1]), ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1, up = Math.abs(((lx - a[0]) * nx + (ly - a[1]) * ny) / l / Math.hypot(lx - a[0], ly - a[1])), k = clamp(.5 + up * .55 - cast, .4, 1);
   const tone = (r, q, p) => `rgb(${r * k | 0},${q * k | 0},${p * mix(1, k, .8) | 0})`;
   const th = 3.5 * u;
   quad([[a[0], a[1] + th, zf], [b[0], b[1] + th, zf], [b[0], b[1] + th, zb], [a[0], a[1] + th, zb]], tone(96, 116, 160));
@@ -501,18 +504,22 @@ function drawRope() {
   rod(22 * s, 22 * s, 7 * s, '#ffffff', '#c7d5f2', '#6d82b4'); rod(-4 * s, 29 * s, 16 * s, '#8fc0ff', '#1f66ff', '#0a2fa8');
   g.setTransform(D, 0, 0, D, 0, 0);
 }
-function drawBulb() {
+function drawBulb(glassOnly) {
   const [x, y] = lamp(), z = .42, tx = px(bulb.x, z), ty = py(bulb.y, z), bx = px(x, z), by = py(y, z), s = Math.max(.8, u), on = strong;
   g.setTransform(D, 0, 0, D, 0, 0); g.lineCap = 'round';
+  if (!glassOnly) {
   g.fillStyle = blend(g, 0, ty, 0, ty + 12 * s, '#8ea4d2', '#e6edfc'); g.beginPath(); g.roundRect(tx - 20 * s, ty - 4, 40 * s, 12 * s, 5 * s); g.fill();
-  for (const [w, c] of [[4, '#1b2a5c'], [1.4, '#7f95c8']]) { g.lineWidth = w * s; g.strokeStyle = c; g.beginPath(); g.moveTo(tx, ty + 6); g.lineTo(bx, by - 30 * s); g.stroke(); }
+  for (const [w, c] of [[4, '#1b2a5c'], [1.4, '#7f95c8']]) { g.lineWidth = w * s; g.strokeStyle = c; g.beginPath(); g.moveTo(tx, ty + 6); g.lineTo(bx - Math.sin(bulb.a) * 36 * s, by - Math.cos(bulb.a) * 36 * s); g.stroke(); }
   // The string to pull.
   const [ax, ay, ex1, ey1] = cordEnds(); const px0 = ax, py0 = ay;
   for (const [w, c] of [[3, '#3c5089'], [1.6, '#eef3ff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(px0, py0); g.quadraticCurveTo(px0 + (ex1 - px0) * .3, (py0 + ey1) / 2, ex1, ey1); g.stroke(); }
   const k = g.createRadialGradient(ex1 - 2 * s, ey1 - 3 * s, 0, ex1, ey1, 8 * s); k.addColorStop(0, '#fff'); k.addColorStop(.5, '#d5e1fa'); k.addColorStop(1, '#7088bd'); g.fillStyle = k; g.beginPath(); g.arc(ex1, ey1, 7 * s, 0, TURN); g.fill();
+  }
   g.save(); g.translate(bx, by); g.rotate(-bulb.a);
+  if (!glassOnly) {
   g.fillStyle = blend(g, -11 * s, 0, 11 * s, 0, '#26386f', '#7f97cd', '#2c3f78', '#16244f'); g.beginPath(); g.roundRect(-11 * s, -38 * s, 22 * s, 24 * s, 4 * s); g.fill();
   g.strokeStyle = '#12204a88'; g.lineWidth = 1.5; for (const d of [-22, -18]) { g.beginPath(); g.moveTo(-10 * s, d * s); g.lineTo(10 * s, d * s); g.stroke(); }
+  g.restore(); return; }
   const r = 21 * s, glass = () => { g.beginPath(); g.moveTo(-9 * s, -15 * s); g.bezierCurveTo(-10 * s, -8 * s, -r, -6 * s, -r, 7 * s); g.arc(0, 7 * s, r, Math.PI, 0, true); g.bezierCurveTo(r, -6 * s, 10 * s, -8 * s, 9 * s, -15 * s); g.closePath(); g.fill(); };
   const fill = (...stops) => { const f = g.createRadialGradient(-r * .2, -r * .15, 1, 0, 4 * s, r * 1.15); stops.forEach(([t, c]) => f.addColorStop(t, c)); g.fillStyle = f; };
   // Dead glass first, then its filament, then the light in it: as bright as the room is.
@@ -524,7 +531,7 @@ function drawBulb() {
   g.restore();
 }
 function cordEnds() { // Where the string starts and ends on the screen.
-  const [x, y] = lamp(), s = Math.max(.8, u), bx = px(x, .42) + 9 * s, by = py(y, .42) - 20 * s, long = 104 * s + bulb.tug * 16;
+  const [x, y] = lamp(), s = Math.max(.8, u), c = Math.cos(bulb.a), n = Math.sin(bulb.a), bx = px(x, .42) + (9 * c - 20 * n) * s, by = py(y, .42) - (9 * n + 20 * c) * s, long = 104 * s + bulb.tug * 16;
   return [bx, by, bx + 6 * s + Math.sin(bulb.pull) * long, by + Math.cos(bulb.pull) * long];
 }
 function drawHatch() {
@@ -549,7 +556,6 @@ function drawHatch() {
     if (open < .5) { const [kx, ky] = at(.87, .5), f = g.createRadialGradient(kx - 2, ky - 3, 0, kx, ky, 8 * u); f.addColorStop(0, '#fff'); f.addColorStop(.5, '#cfdcf7'); f.addColorStop(1, '#6b82b8'); g.fillStyle = '#0b174666'; g.beginPath(); g.arc(kx + 1, ky + 4, 7 * u, 0, TURN); g.fill(); g.fillStyle = f; g.beginPath(); g.arc(kx, ky, 7 * u, 0, TURN); g.fill(); }
   }
 }
-const GLOWS = { toggle: t => t.on, spinner: () => 1, line: () => 1, download: () => 1, pause: () => frozen };
 function draw() {
   spend = still ? 1e4 : 5; pending = false;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
@@ -575,30 +581,36 @@ function draw() {
   drawRope();
   for (const t of close) if (!t.fly) shadows(t, 'wall');
   group(close);
-  // The light of the bulb over everything, then the bulb.
-  const [lx, ly] = lamp(), x = px(lx, .42), y = py(ly, .42), reach = Math.max(W * .72, H * .98);
-  g.setTransform(D, 0, 0, D, 0, 0);
-  g.globalCompositeOperation = 'multiply';
-  if (strong < 1) { g.fillStyle = `rgb(${mix(20, 255, strong) | 0},${mix(28, 255, strong) | 0},${mix(66, 255, strong) | 0})`; g.fillRect(0, 0, W, H); }
-  if (strong > 0) { g.globalAlpha = strong; const sy = .96; g.drawImage(glow, x - reach, y - reach * sy, reach * 2, reach * 2 * sy); g.fillStyle = '#3a4159'; if (x - reach > 0) g.fillRect(0, 0, x - reach, H); if (x + reach < W) g.fillRect(x + reach, 0, W, H); if (y + reach * sy < H) g.fillRect(Math.max(0, x - reach), y + reach * sy, Math.min(W, reach * 2), H); g.globalAlpha = 1; }
-  g.globalCompositeOperation = 'source-over';
-  if (strong < .5 && hatch.open <= .2) { // Light behind the small door.
-    const [hx, hy, hs] = hatch.gap, end = px(hatch.x, 1) + hs / 2;
-    g.fillStyle = '#eaf2ff'; g.fillRect(hx, hy, Math.max(1.5, end - hx), hs);
-    g.globalCompositeOperation = 'lighter'; const r = hs * .5; g.save(); g.translate(end, hy + hs / 2); g.scale(.5, 1); const f = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.3); f.addColorStop(0, '#8fb4ff66'); f.addColorStop(1, '#8fb4ff00'); g.fillStyle = f; g.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6); g.restore();
-    g.globalCompositeOperation = 'source-over';
+  drawBulb(false);
+  // All the light there is, added up on a small sheet and laid over everything.
+  const [lx, ly] = lamp(), x = px(lx, .42), y = py(ly, .42);
+  shine(x, y); g.setTransform(D, 0, 0, D, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(map, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+  if (strong < 1 && hatch.open <= .2) { // Light behind the small door, and out through the gap.
+    const [hx, hy, hs] = hatch.gap, end = px(hatch.x, 1) + hs / 2, r = hs * .8;
+    g.globalAlpha = 1 - strong; g.fillStyle = '#f4f8ff'; g.fillRect(hx, hy, Math.max(1.5, end - hx), hs);
+    g.globalCompositeOperation = 'lighter'; g.save(); g.translate(end - 4, hy + hs / 2); g.scale(.62, 1); const f = g.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, '#a9c6ffb0'); f.addColorStop(.35, '#7fa6ff50'); f.addColorStop(1, '#7fa6ff00'); g.fillStyle = f; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
-  if (strong < .5) { g.globalCompositeOperation = 'lighter'; for (const t of order) if (GLOWS[t.key]?.(t)) { const [cx, cy] = centre(t), r = Math.max(t.spec.w, t.spec.h) * u * t.k, f = g.createRadialGradient(px(cx, t.z), py(cy, t.z), 0, px(cx, t.z), py(cy, t.z), r); f.addColorStop(0, '#2a6cff70'); f.addColorStop(1, '#2a6cff00'); g.fillStyle = f; g.fillRect(px(cx, t.z) - r, py(cy, t.z) - r, r * 2, r * 2); } g.globalCompositeOperation = 'source-over'; for (const t of order) if (GLOWS[t.key]?.(t)) { 
-      const was = strong; strong = 0; g.save();
-      for (const o of order) if (o.spec.hollow && o !== t && t.z > SHELF && t.row >= o.row) { // Not through the front of a box it is in.
-        const z = o.z - o.half, hw = o.spec.w / 2, hh = o.spec.h / 2;
-        g.beginPath(); g.rect(0, 0, W, H); [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([x, y], i) => { const [wx, wy] = local(o, x, y); g[i ? 'lineTo' : 'moveTo'](px(wx, z), py(wy, z)); }); g.closePath(); g.clip('evenodd');
-      }
-      draw1(t); g.restore(); strong = was; g.setTransform(D, 0, 0, D, 0, 0); } }
   if (strong > 0) { g.globalCompositeOperation = 'lighter'; const r = 210 * Math.max(.75, u), f = g.createRadialGradient(x, y + 6, 0, x, y + 6, r); f.addColorStop(0, `rgba(190,215,255,${.62 * strong})`); f.addColorStop(.16, `rgba(150,185,255,${.27 * strong})`); f.addColorStop(.5, `rgba(120,160,255,${.08 * strong})`); f.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; }
-  drawBulb();
+  drawBulb(true);
   if (chosen && keys && document.activeElement === view) ring(chosen);
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(door, 0, 0);
+}
+function shine(x, y) {
+  const q = 8, w = Math.ceil(W / q), h = Math.ceil(H / q); if (!map || map.width !== w || map.height !== h) map = canvas(w, h);
+  const c = map.getContext('2d'), reach = Math.max(W * .72, H * .98), sy = .96, off = 1 - strong;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.fillStyle = `rgb(${24 * off | 0},${32 * off | 0},${70 * off | 0})`; c.fillRect(0, 0, w, h); c.setTransform(1 / q, 0, 0, 1 / q, 0, 0); c.globalCompositeOperation = 'lighter';
+  if (strong > 0) {
+    c.globalAlpha = strong; c.fillStyle = '#3a4159'; c.beginPath(); c.rect(0, 0, W, H); c.rect(x - reach, y - reach * sy, reach * 2, reach * 2 * sy); c.fill('evenodd');
+    c.drawImage(glow, x - reach, y - reach * sy, reach * 2, reach * 2 * sy);
+  }
+  const s = spill() * (1 - .55 * strong); if (s > .01) { // From the small door: a little through the gap, and the whole room once it is open.
+    const o = ease(hatch.open), X = px(hatch.x, 1) + hatch.size * near(1) * mix(.45, .1, o), Y = py(hatch.y, 1), r = mix(Math.max(W, H) * .42, Math.hypot(W, H) * .8, o), f = c.createRadialGradient(X, Y, 0, X, Y, r);
+    for (const [at, a, b] of [[0, [206, 220, 255], [255, 255, 255]], [.22, [112, 132, 196], [226, 234, 252]], [.5, [42, 54, 104], [150, 164, 204]], [1, [0, 0, 0], [66, 76, 108]]]) f.addColorStop(at, `rgb(${a.map((v, i) => mix(v, b[i], o) * s / mix(.6, 1, o) | 0).join()})`);
+    c.globalAlpha = 1; c.fillStyle = f; c.fillRect(0, 0, W, H);
+  }
 }
 function ring(t) {
   const b = t.b, m = 9, k = t.z - t.half, x = px(b.l, k) - m, y = py(b.t, k) - m, w = px(b.r, k) + m - x, h = py(b.d, k) + m - y;
@@ -617,26 +629,18 @@ function tick(now) {
   place();
   if ((busy || pending) && seen) frame = requestAnimationFrame(tick); else { before = 0; trim(W < 700 ? 16e6 : 45e6); }
 }
-// A bad connection: now and then the bulb stutters and goes out, long enough to
-// leave the room dark, then struggles back. Each step is [seconds, brightness]. Never
-// more than three flashes in any second, and not at all with reduced motion.
+// The bulb stutters when the wall comes down, and when the door does it goes out for
+// good. Each step is [seconds, brightness]: never more than three flashes a second.
 // Behind the wall nothing moves yet but the light.
 let covered = false, cover = null;
 let fault = { list: [], at: 0 }, passed = 0; // Real time, so that a slow computer is not left in the dark for longer.
-const DIPS = [
-  [[.09, .35], [.16, .9], [1.5, 0], [.12, .5], [.3, .12], [.9, 1]],
-  [[.1, .3], [.3, .85], [1, 0], [.5, 1]],
-  [[2.3, 0], [.1, .4], [.35, .05], [.8, 1]],
-  [[.5, .45], [.35, .2], [1.2, 0], [.7, .6], [.5, 1]]
-];
-const CRASH = [[.35, 1], [.08, .2], [.14, .8], [1.3, 0], [.12, .5], [.25, .1], [.6, 1]];
+const WALL = [[.35, 1], [.1, .25], [.3, .9], [.4, .3], [.5, 1]], DEATH = [[.1, .3], [.35, .85], [.5, .12], [.3, .5], [.4, 0]], TRY = [[.12, .45], [.3, .05], [.25, .3]];
 function flicker() {
-  if (!fault.list.length) return 1;
+  if (!fault.list.length) return dead ? 0 : 1;
   fault.at += passed;
-  while (fault.list.length && fault.at > fault.list[0][0]) { fault.at -= fault.list[0][0]; fault.list.shift(); if (audio && fault.list[0]?.[1] < .5) tone(1900, .012, .03, 'square', 900); }
-  return fault.list[0]?.[1] ?? 1;
+  while (fault.list.length && fault.at > fault.list[0][0]) { fault.at -= fault.list[0][0]; fault.list.shift(); }
+  return fault.list[0]?.[1] ?? (dead ? 0 : 1);
 }
-function failing() { later(1500 + 2600 * Math.random(), () => { if (light && seen && !frozen && !still && !guest && !fault.list.length) { fault = { at: 0, list: DIPS[Math.random() * DIPS.length | 0].map(d => [...d]) }; run(); } failing(); }); }
 function advance(dt) {
   let busy = false;
   if (!frozen && !covered) {
@@ -654,7 +658,6 @@ function advance(dt) {
     bulb.pv += (-30 * (bulb.pull - bulb.a * .5) - 2.2 * bulb.pv) * dt; bulb.pull += bulb.pv * dt; bulb.tug = Math.max(0, bulb.tug - dt * 4);
     if (Math.abs(bulb.a) + Math.abs(bulb.v) * .3 < .0035 && Math.abs(bulb.pv) < .01 && !bulb.tug) bulb.v = bulb.pv = 0; else busy = true;
     bulb.v = clamp(bulb.v, -2.6, 2.6);
-    if (playing(dt)) busy = true;
     for (const t of things) {
       if (t.spec.slide) { // A ball on a line runs along it by its own weight.
         const { from, to } = t.spec.slide, long = Math.hypot(to[0] - from[0], to[1] - from[1]) * u, pull = Math.sin(t.b.a + (from[0] ? 0 : Math.PI / 2)) * sim.gravity * .5;
@@ -669,12 +672,12 @@ function advance(dt) {
   }
   for (const t of things) { const to = t.key === 'toggle' ? t.on : t.pick; if (t.knob !== to) { const d = dt * 6; t.knob = Math.abs(to - t.knob) < d ? to : t.knob + Math.sign(to - t.knob) * d; busy = true; } }
   if (hatch.open !== hatch.want) { const d = dt * 2.2; hatch.open = Math.abs(hatch.want - hatch.open) < d ? hatch.want : hatch.open + Math.sign(hatch.want - hatch.open) * d; busy = true; if (hatch.open === hatch.want && hatch.open) later(250, run); }
-  const lamp1 = light ? flicker() : 0; if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 16 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 16; busy = true; }
-  if (light && fault.list.length) busy = true;
+  const lamp1 = flicker(); if (strong !== lamp1) { strong = Math.abs(lamp1 - strong) < dt * 16 ? lamp1 : strong + Math.sign(lamp1 - strong) * dt * 16; busy = true; }
+  if (fault.list.length) busy = true;
   return busy || !!held || (!frozen && !covered && (sim.awake() || rope.quiet < 40));
 }
 function rest() { // No motion wanted: work out where everything ends up, and show that.
-  hatch.open = hatch.want; strong = light ? 1 : 0;
+  hatch.open = hatch.want; strong = dead ? 0 : 1;
   for (const t of things) { t.bob = 0; t.knob = t.key === 'toggle' ? t.on : t.pick; }
   if (frozen) return;
   for (let i = 0; i < 1400 && (sim.awake() || rope.quiet < 30); i++) { sim.step(); if (i % 2) ropeStep(); }
@@ -686,7 +689,7 @@ function struck({ a, b, v }) {
   if (v > 220 && !still) bulb.v += (Math.random() < .5 ? -1 : 1) * Math.min(.22, v * m * 2e-8);
   if (edge.falling && v > 200 && (t === edge.t || other === edge.t)) { edge.falling = false; edge.t.b.w *= .2; edge.t.b.vx *= .2; bulb.v += bulb.a < 0 ? -1.5 : 1.5; } // It lands, and the bulb jumps.
   const loud = clamp((v - 90) / 900, 0, 1) * clamp(m / 9000, .25, 1);
-  if (loud > .02) { knock(t, loud); if (other && other.spec.note === 'bar') knock(other, loud * .8); }
+  if (loud > .02) knock(t, loud);
 }
 
 /* What things do. */
@@ -703,36 +706,23 @@ function use(t) {
     if (!still) { t.bob = 1; t.bobt = 0; }
   } else if (kind === 'toggle') { t.on = 1 - t.on; click(t.on ? 1.2 : .9); said(`Toggle ${t.on ? 'on' : 'off'}`); }
   else if (kind === 'slide') { t.pick = (t.pick + 1) % 3; click(1 + t.pick * .15); said(['Pause', 'Mute', 'Get quieter'][t.pick]); }
-  else if (kind === 'ring') { note(t); t.bob = 1; t.bobt = 0; if (!still) jump(150); }
   else if (kind === 'spin') { jump(90); b.w += (b.x < ex ? 1 : -1) * 15; click(1.3); }
   else if (kind === 'thump') { boom(); t.bob = .8; t.bobt = 0; for (const o of things) { const d = Math.hypot(o.b.x - b.x, o.b.y - b.y), far = 300 * u; if (o !== t && !o.b.held && d < far) { sim.wake(o.b); const k = (1 - d / far) * 380 * Math.sqrt(u); o.b.vx += (o.b.x - b.x) / d * k; o.b.vy += (o.b.y - b.y) / d * k * .5 - k * .6; o.b.w += (Math.random() - .5) * 5; } } bulb.v += .5; }
-  else if (kind === 'play') { tune = tune ? null : { at: 0, next: 0, i: 0 }; video = 0; t.bob = .8; t.bobt = 0; said(tune ? 'Playing' : ''); click(1.1); }
-  else if (kind === 'video') { t.bob = .6; t.bobt = 0; if (tune) { video = 2.6; say('Paused for the video'); } blips(); }
+  else if (kind === 'play') { t.bob = .8; t.bobt = 0; jump(160); click(1.1); }
+  else if (kind === 'video') { t.bob = .6; t.bobt = 0; jump(120); click(1); }
   else if (kind === 'download') { t.bob = .5; t.bobt = 0; click(1); if (drops < 3) { drops++; fall('parcel'); } }
   else if (kind === 'click') { jump(200); click(1.6); later(70, () => click(1.4)); }
-  else { jump(260); if (t.spec.note !== 'bar') click(.9); else note(t, t.spec.pitch); }
+  else { jump(260); click(.9); }
   if (still) { rest(); }
   run();
 }
 function fall(key) { const t = add(key, mix(X0, X1, .5) + (Math.random() - .5) * 90 * u, C - 90 * u, Math.random() - .5); t.b.vy = 60; t.b.w = (Math.random() - .5) * 5; return t; }
-function playing(dt) {
-  if (!tune) return false;
-  if (video > 0) { video -= dt; if (video <= 0) said('Playing'); return true; }
-  tune.next -= dt;
-  if (tune.next > 0) return true;
-  const bars = things.filter(t => t.spec.tap === 'ring').sort((a, b) => a.spec.pitch - b.spec.pitch), step = tune.i++;
-  tune.next = .26;
-  const t = bars[TITLE.tune[step % 16] % bars.length];
-  if (t) { note(t); t.bob = still ? 0 : .9; t.bobt = 0; if (!still && !t.b.held) { sim.wake(t.b); t.b.vy -= 105 * Math.sqrt(u); } }
-  if (tune.i > 47) { tune = null; say(''); }
-  return true;
-}
 // Into the small door, and out of the ceiling.
 // The recordings, fetched when the closet opens and played through the same output as
 // every other sound, so that they stop with it.
 const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay', 'small-no', 'small-still', 'small-day', 'small-shout', 'small-button'];
 const recordings = new Map();
-function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
+function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name}.mp3${new URL(import.meta.url).search}`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
 // Starts a line and gives its length in seconds, or 0 if it cannot be played.
 async function voice(name) {
   const data = await recordings.get(name); if (!data || !audio) return 0;
@@ -746,7 +736,7 @@ function unfreeze() { frozen = false; if (audio) out.gain.setTargetAtTime(.5, au
 function openHatch() {
   if (guest || hatch.want) return;
   wake(); if (held) drop(false); if (frozen) unfreeze();
-  light = 1; fault.list = []; $('cord').setAttribute('aria-pressed', 'true'); hatch.want = 1; click(.7); say(''); $('hatch').setAttribute('aria-expanded', 'true'); $('scene').inert = true;
+  hatch.want = 1; click(.7); say(''); $('hatch').setAttribute('aria-expanded', 'true'); $('scene').inert = true;
   if (keys) $('mend').focus({ preventScroll: true }); // The door it was pressed on is out of reach now.
   if (still) rest();
   guest = visit(root, {
@@ -780,7 +770,8 @@ function hop(k) {
   bulb.v += (Math.random() < .5 ? -1 : 1) * 1.5 * k; bulb.tug = 1;
   for (const t of things) if (!t.hung && !t.b.held && !(t === edge.t && edge.at)) { sim.wake(t.b); t.b.vy -= (45 + 75 * Math.random()) * Math.sqrt(u) * k; t.b.w += (Math.random() - .5) * .5 * k; }
 }
-function pullCord() { wake(); light = light ? 0 : 1; bulb.tug = 1; if (!still && !frozen) bulb.v += .35; click(light ? 1.15 : .8); $('cord').setAttribute('aria-pressed', String(!!light)); said(light ? 'Light on' : 'Light off'); if (still) { strong = light; bulb.tug = 0; } run(); }
+// The string tries the bulb. It is no use.
+function pullCord() { wake(); bulb.tug = 1; click(.8); if (still) bulb.tug = 0; else { if (!frozen) bulb.v += .35; fault = { at: 0, list: TRY.map(d => [...d]) }; } said('The bulb is dead'); run(); }
 
 /* Picking up. */
 const back = (sx, sy, z) => [ex + (sx - ex) / near(z), ey + (sy - ey) / near(z)];
@@ -844,16 +835,12 @@ function tone(freq, loud, long, type = 'sine', to = freq) {
   v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .004); v.gain.exponentialRampToValueAtTime(.0001, t + long);
   o.connect(v).connect(out); o.start(t); o.stop(t + long + .02);
 }
-const pitchOf = t => 261.6 * 2 ** (TITLE.ring[clamp(Math.round((128 - t.spec.h) / 11), 0, 5)] / 12);
-function note(t, f = pitchOf(t)) { tone(f, .16, .9); tone(f * 2.76, .05, .35); }
 const click = k => tone(900 * k, .07, .045, 'triangle', 420 * k);
 const tick2 = v => tone(1500, .03 * Math.min(1, Math.abs(v)), .03, 'triangle', 900);
 function boom() { tone(120, .5, .32, 'sine', 42); }
-function blips() { [0, .12, .24, .4].forEach((d, i) => later(d * 1000, () => tone([520, 660, 590, 780][i], .06, .1, 'triangle'))); }
 function knock(t, loud) {
   const now = performance.now(); if (!audio || now - lastThud < 35) return; lastThud = now;
   const kind = t.spec.note;
-  if (kind === 'bar') return note(t, t.spec.tap === 'ring' ? pitchOf(t) : t.spec.pitch);
   const f = { card: 120, stone: 210, block: 165 }[kind] ?? 150;
   tone(f * (1 + Math.random() * .2), .34 * loud, .11, 'sine', f * .55); tone(f * 4.3, .07 * loud, .035, 'triangle', f * 2);
 }
@@ -868,7 +855,7 @@ function place() { // The string can be pressed wherever it swings to.
 }
 
 function build(opening) {
-  measure(); held = null; chosen = null; frozen = false; tune = null; video = 0; rocker = null; clock = 0; left = 0; order = null; strong = light ? 1 : 0;
+  measure(); held = null; chosen = null; frozen = false; rocker = null; clock = 0; left = 0; order = null; strong = dead ? 0 : 1;
   root.classList.remove('cl-holding'); view.style.cursor = ''; $('hatch').setAttribute('aria-expanded', 'false'); if (!opening) say(cover?.up ? 'Open the door' : '');
   if (audio) out.gain.setTargetAtTime(.5, audio.currentTime, .02);
   furnish(); paintRoom(); if (!glow) paintLight();
@@ -883,12 +870,12 @@ function build(opening) {
 export function open(element, mend) {
   if (root) close();
   clearTimeout(idle);
-  host = element; mendIt = mend; life = new AbortController(); timers = new Set(); still = calm.matches; frame = 0; seen = true; lastThud = 0; light = 1; hint = 0;
+  host = element; mendIt = mend; life = new AbortController(); timers = new Set(); still = calm.matches; frame = 0; seen = true; lastThud = 0; dead = false; hint = 0;
   root = document.createElement('div');
   root.className = 'cl-stage';
   root.innerHTML = `
     <div class="cl-scene"><canvas class="cl-view" tabindex="0" role="application" aria-label="Storage closet. Left and right arrows choose a thing, Enter picks it up, arrows move it, Enter lets go, Space uses it."></canvas>
-    <button class="cl-cord" type="button" aria-label="Light" aria-pressed="true"></button>
+    <button class="cl-cord" type="button" aria-label="Light"></button>
     <button class="cl-hatch" type="button" aria-label="Small door" aria-expanded="false"></button></div>
     <div class="cl-foot"><p class="cl-say" role="status"></p><button class="cl-mend" type="button">Put the page back together</button></div>`;
   host.append(root);
@@ -906,9 +893,10 @@ export function open(element, mend) {
     onFall() { covered = false; run(); },
     onLand(k) { // Everything inside jumps.
       hop(k);
-      fault = { at: 0, list: (k === 1 ? CRASH : DIPS[1]).map(d => [...d]) }; run();
+      if (k < 1) dead = true;
+      fault = { at: 0, list: still ? [] : (k === 1 ? WALL : DEATH).map(d => [...d]) }; run();
     },
-    onGone() { $('scene').inert = false; say('Pick something up'); if (document.activeElement === document.body && keys) view.focus({ preventScroll: true }); run(); }
+    onGone() { dead = true; if (still) rest(); $('scene').inert = false; say(''); if (document.activeElement === document.body && keys) view.focus({ preventScroll: true }); run(); }
   });
   cover.paint({ W, F, tall: plan === TALL });
   const on = (target, type, go, options) => target.addEventListener(type, go, { signal: life.signal, ...options });
@@ -935,7 +923,7 @@ export function open(element, mend) {
     const [x, y] = at(event);
     if (!finger) { if (event.pointerType === 'mouse') { const w = what(x, y); view.style.cursor = w ? w.door ? 'pointer' : 'grab' : ''; } return; }
     if (event.pointerId !== finger.id) return;
-    if (!finger.moved && Math.hypot(x - finger.x, y - finger.y) > (event.pointerType === 'mouse' ? 4 : 8)) { finger.moved = true; if (finger.found.b && !finger.found.fly) { grab(finger.found, finger.x, finger.y); if ($('say').textContent === 'Pick something up') say(''); } }
+    if (!finger.moved && Math.hypot(x - finger.x, y - finger.y) > (event.pointerType === 'mouse' ? 4 : 8)) { finger.moved = true; if (finger.found.b && !finger.found.fly) { grab(finger.found, finger.x, finger.y); } }
     if (held) carry(x, y); else if (rope.hold && !frozen) { [rope.hold.x, rope.hold.y] = back(x, clamp(y, 0, py(F, .23)), .23); run(); }
   });
   const up = event => {
@@ -943,7 +931,7 @@ export function open(element, mend) {
     const { found, moved } = finger; finger = null;
     rope.hold = null;
     if (held) drop(event.type === 'pointerup');
-    else if (event.type === 'pointerup' && !moved) { if (found.door) openHatch(); else if (found.b) { if ($('say').textContent === 'Pick something up') say(''); use(found); } }
+    else if (event.type === 'pointerup' && !moved) { if (found.door) openHatch(); else if (found.b) { use(found); } }
     if (still) rest();
     run();
   };
@@ -986,7 +974,7 @@ export function open(element, mend) {
     clearTimeout(sizing); timers.delete(sizing);
     sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); if (cover.up) cover.paint({ W, F, tall: plan === TALL }); guest?.resize(); run(); });
   });
-  fault = { at: 0, list: still ? [] : DIPS[1].map(d => [...d]) }; if (!still) failing();
+  fault = { at: 0, list: [] };
   size.observe(root);
   life.signal.addEventListener('abort', () => { eyes.disconnect(); size.disconnect(); });
   run();
@@ -1000,5 +988,5 @@ export function close() {
   for (const s of shapes.values()) for (const one of [s, s.backing, s.facing]) one?.cache.clear();
   root.remove(); host.textContent = '';
   covered = false; cover = null;
-  root = view = g = host = set = rim = door = sim = things = boards = rope = held = chosen = order = tune = null;
+  root = view = g = host = set = rim = door = sim = things = boards = rope = held = chosen = order = null;
 }

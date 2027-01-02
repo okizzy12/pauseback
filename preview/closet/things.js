@@ -32,7 +32,6 @@ const print = (text, size, x, y, c, edge, weight = 740) => ({ paint(g, font) {
 } });
 const wave = (x, y, w, tall, n, seed = 3) => { let d = ''; const step = w / n; for (let i = 0; i < n; i++) { const h = tall * (.25 + .75 * Math.abs(Math.sin(i * 1.7 + seed) * Math.cos(i * .61 + seed))); d += `M${x + step * (i + .5)} ${y - h / 2}v${h}`; } return d; };
 
-const bar = (h, c, w = 25) => ({ name: 'Sound bar', w, h, thick: .1, layers: [{ d: mid(w, h, w / 2), r: w / 2, c, crown: 0 }], solid: [pill(-w / 2, -h / 2, w, h)], tap: 'ring', note: 'bar', pitch: 9000 / h });
 const tile = (name, c, layers) => ({ name, w: 98, h: 98, thick: .17, side: c, layers: [{ d: mid(98, 98, 27), c, r: 11, crown: .24 }, ...layers.map(l => ({ r: 8, up: 3, ...l }))], solid: [[[-49, -30], [-41, -41], [-30, -49], [30, -49], [41, -41], [49, -30], [49, 30], [41, 41], [30, 49], [-30, 49], [-41, 41], [-49, 30]]], tap: 'hop', note: 'block' });
 // The arrow of the second and third icon, measured from the old files.
 const turned = c => [{ d: 'M-16 -5V27M16.500 27V-5Q16.500 -22 2 -23.500', line: 15.3, c }, { d: 'M-17 -23L2 -36V-11Z', line: 5, solid: true, c, r: 6, up: .1 }];
@@ -71,7 +70,6 @@ export const THINGS = {
   ...Object.fromEntries([...'Howtuse'].map(l => ['letter-' + l, () => letter(l, 122, WHITE, 9, .17)])),
   four: () => letter('4', 176, BLUE, 13, .22),
   zero: () => letter('0', 176, BLUE, 13, .22),
-  bar1: () => bar(128, WHITE), bar2: () => bar(92, '#2b74ff'), bar3: () => bar(112, '#2b74ff'), bar4: () => bar(70, WHITE), bar5: () => bar(102, WHITE), bar6: () => bar(80, '#2b74ff'),
   pause: () => ({
     name: 'Pause symbol', w: 112, h: 96, thick: .17, side: SNOW, tap: 'pause', note: 'block',
     layers: [{ d: [round(-56, -48, 47, 96, 24), round(9, -48, 47, 96, 24), 'M-20 -5H20V5H-20Z'], r: 5, c: '#c6d2e8', crown: 0 }, { d: round(-56, -48, 47, 96, 24) + round(9, -48, 47, 96, 24), r: 24, c: WHITE, up: 1, crown: 0 }],
@@ -79,7 +77,7 @@ export const THINGS = {
   }),
   play: () => ({ name: 'Play symbol', w: 96, h: 104, thick: .19, tap: 'play', note: 'block', layers: [{ d: 'M-36 -40L36 0L-36 40Z', line: 22, solid: true, r: 17, c: BLUE, crown: 0 }] }),
   line: () => ({
-    name: 'Play line', w: 196, h: 15, thick: .07, tap: 'hop', note: 'bar', pitch: 520, dense: 1.4,
+    name: 'Play line', w: 196, h: 15, thick: .07, tap: 'hop', note: 'block', dense: 1.4,
     layers: [{ d: mid(196, 15, 7.5), r: 7.5, c: WHITE, crown: 0 }], solid: [pill(-98, -7.5, 196, 15)],
     slide: { kind: 'ball', from: [-84, 0], to: [84, 0], start: .1 }
   }),
@@ -94,7 +92,7 @@ export const THINGS = {
     ]
   }),
   arrow: () => ({
-    name: 'Drag me arrow', w: 140, h: 94, thick: .07, tap: 'hop', note: 'bar', pitch: 300, dense: 1.6,
+    name: 'Drag me arrow', w: 140, h: 94, thick: .07, tap: 'hop', note: 'block', dense: 1.6,
     layers: [{ d: 'M64 -34C45 -55 7 -51 1 -28C-4 -9 22 -3 26 -20C30 -42 -4 -36 -17 -19C-31 -2 -44 6 -62 8M-41 -12C-47 -3 -53 3 -62 8C-53 10 -44 15 -37 23', line: 11, r: 5.5, c: BLUE, crown: 0 }],
     solid: [[[-67, 6], [-41, -17], [-33, 21], [-40, 28]], [[-40, -12], [-4, -46], [6, -36], [26, -6], [6, -4], [-34, 10]], [[-2, -44], [22, -53], [52, -48], [70, -34], [60, -29], [28, -20], [4, -20]]]
   }),

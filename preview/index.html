@@ -7,12 +7,13 @@
   <meta name="description" content="Pauses your background audio when another tab makes sound.">
   <title>Pauseback · Companion app</title>
   <link rel="icon" href="icons/256.png">
-  <link rel="stylesheet" href="site.css?v=413d5d4d">
-  <link rel="stylesheet" href="home.css?v=413d5d4d">
-  <script type="module" src="site.js?v=413d5d4d"></script>
-  <script type="module" src="demo.js?v=413d5d4d"></script>
-  <script type="module" src="reveal.js?v=413d5d4d"></script>
-  <script type="module" src="smash.js?v=413d5d4d"></script>
+  <link rel="stylesheet" href="site.css?v=d22a7721">
+  <link rel="stylesheet" href="home.css?v=d22a7721">
+  <link rel="stylesheet" href="closet/room.css?v=d22a7721">
+  <script type="module" src="site.js?v=d22a7721"></script>
+  <script type="module" src="demo.js?v=d22a7721"></script>
+  <script type="module" src="reveal.js?v=d22a7721"></script>
+  <script type="module" src="smash.js?v=d22a7721"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -91,18 +92,7 @@
     </div>
 
     <section class="how" aria-labelledby="how-heading">
-      <div class="backroom" hidden>
-        <div class="stage wrap">
-          <h2>You broke it.</h2>
-          <p>There’s a working Pauseback back here. Play the background audio, then slide across the bars.</p>
-          <div class="player">
-            <button class="button listen" type="button" aria-pressed="false"><span>Play the background audio</span></button>
-            <span class="chip" role="status"></span>
-          </div>
-          <div class="rack" role="group" tabindex="0" aria-label="Playable sound bars. Use the left and right arrow keys."></div>
-          <button class="mend" type="button">Put the page back together</button>
-        </div>
-      </div>
+      <div class="backroom" hidden></div>
       <div class="slab">
         <div class="wrap">
           <h2 id="how-heading">How to use it</h2>

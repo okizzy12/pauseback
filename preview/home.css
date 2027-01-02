@@ -220,30 +220,7 @@ main { overflow-x: clip }
 .shards > div { position: absolute; overflow: hidden; will-change: transform }
 
 /* What is behind it. */
-.backroom {
-  position: absolute; inset: 0; color: #fff; --focus: #fff; font-family: var(--rounded);
-  background: radial-gradient(ellipse 70% 45% at 50% 0, #2f9bff, transparent), linear-gradient(#0b5cff, #0a22b8);
-  box-shadow: inset 0 26px 40px -18px #03104f99, inset 0 -26px 40px -18px #03104f99;
-}
-.stage {
-  position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 1.1rem; height: min(100%, 100svh); min-height: 520px; padding-block: 2rem; text-align: center;
-}
-.stage p { color: #dce8ff; font-size: 1.15rem; letter-spacing: -.015em; max-width: 34rem; text-wrap: balance }
-.player { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .9rem }
-.chip { padding: .35rem .85rem; border-radius: 99px; background: #ffffff26; font-weight: 680 }
-.chip.on { background: #fff; color: var(--blue) }
-.rack {
-  display: flex; align-items: center; width: min(100%, 860px); height: clamp(150px, 32svh, 290px);
-  margin-block: .6rem; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; border-radius: 24px;
-}
-.rack i {
-  flex: 1; margin-inline: clamp(2px, .5vw, 7px); border-radius: 99px; pointer-events: none;
-  background: linear-gradient(100deg, #fff 30%, #cfe0ff 78%, #8db6ff);
-  box-shadow: inset -2px -5px 9px #4d89ff66, 0 8px 18px #04187a59;
-}
-.mend { padding: .6rem 1rem; font-weight: 680; text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px }
-.mend:hover { text-decoration-thickness: 2px }
+.backroom { position: absolute; inset: 0; background: #0a1434 }
 
 .slab { padding-block: clamp(7rem, 20svh, 12rem) clamp(6rem, 16svh, 10rem) }
 .how h2, .facts { text-align: center }

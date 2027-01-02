@@ -2,10 +2,9 @@
 // around it. Every return trip from the demo it lands harder and they grow,
 // and the last one breaks through to what is behind.
 // Without this script, or with reduced motion, the section is simply there.
-import { openBackroom, closeBackroom } from './backroom.js?v=413d5d4d';
-import { carve, GROWING } from './cracks.js?v=413d5d4d';
-import { fracture } from './fracture.js?v=413d5d4d';
-import { scars, stickTape } from './tape.js?v=413d5d4d';
+import { carve, GROWING } from './cracks.js?v=d22a7721';
+import { fracture } from './fracture.js?v=d22a7721';
+import { scars, stickTape } from './tape.js?v=d22a7721';
 
 const LAST = 4;
 // Trying out both: ?fall=down drops the pieces down the page.
@@ -22,6 +21,10 @@ const room = section.querySelector('.backroom');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const finished = animation => animation.finished.catch(() => {});
+
+// What is behind it. Fetched once the cracks start, and ready long before it breaks.
+let closet = null;
+const fetchCloset = () => (closet ??= import('./closet/room.js?v=d22a7721').catch(() => (closet = null)));
 
 let hits = 0;
 let armed = false;
@@ -209,6 +212,7 @@ async function slam() {
   busy = true;
   armed = false;
   hits++;
+  if (hits > 1) fetchCloset();
   await drop(heading, [0, 2.2, 3, 3.6, 4][hits] * (innerWidth < 680 ? .75 : 1), 560);
   crack(hits);
   puffOut(plan.title, 14 + hits * 6, 150 + hits * 45);
@@ -330,8 +334,11 @@ function cutUp() {
 
 async function shatter() {
   settleAll();
+  const behind = await fetchCloset();
+  if (!behind) { row.classList.remove('falling'); return; } // It holds, if there is nothing to show behind it.
   const { shards, falls, middle } = cutUp();
   room.hidden = false;
+  behind.open(room, mend);
   slab.style.visibility = 'hidden';
   section.classList.add('open');
   damage = 0;
@@ -341,14 +348,12 @@ async function shatter() {
   broken = true;
   await Promise.all(falls.map(finished));
   shards.remove();
-  openBackroom(room, mend);
 }
 
 // Everything comes back from where it was, like the app itself. More or less.
 async function mend() {
   if (!broken || busy) return;
   busy = true;
-  closeBackroom();
   if (!calm.matches) {
     const { shards, falls } = cutUp();
     for (const fall of falls) {
@@ -363,6 +368,7 @@ async function mend() {
   }
   slab.style.visibility = '';
   section.classList.remove('open');
+  (await closet)?.close();
   room.hidden = true;
   broken = null;
   // A few cracks stay open. Tape will have to do.
