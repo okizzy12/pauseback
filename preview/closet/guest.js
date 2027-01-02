@@ -66,7 +66,7 @@ export function visit(stage, api) {
   const MIDDLE = new Path2D('M100 136C118 136 123 148 125 162C127 174 132 182 130 194C128 207 115 211 100 211C85 211 72 207 70 194C68 182 73 174 75 162C77 148 82 136 100 136Z'), BAND = new Path2D('M40 92C42 50 66 29 100 29C134 29 158 50 160 92');
   // Where each hand goes. These are left hands; right ones mirror them. Both arms are
   // always the same length, bend in one soft curve, and go up in front of its face.
-  const SHOULDER = [84, 158], LONG = 65, ARM = { down: [50, 210], hip: [74, 190], out: [24, 160], up: [46, 107], grab: [30, 126], tug: [42, 178], across: [143, 166] };
+  const SHOULDER = [84, 158], LONG = 65, ARM = { down: [50, 210], hip: [70, 201], out: [24, 160], up: [46, 107], grab: [30, 126], tug: [42, 178], across: [143, 166] };
   const POSE = { idle: ['down', 'down'], hips: ['hip', 'hip'], point: ['hip', 'out'], up: ['up', 'up'], reach: ['down', 'grab'], pull: ['hip', 'tug'], drag: ['out', 'across'] };
   function body() {
     const k = size * it.k * PAPER, q = it.squash, stride = it.walk ? Math.sin(it.step) : 0, sulk = it.cross;

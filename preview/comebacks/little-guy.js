@@ -1,7 +1,7 @@
 // The little blue guy from the closet (drafts/rooms/closet/guest.js), without the closet.
 // body() draws him exactly as it does there. little-guy.html shows everything he can do.
 //
-//   import { littleGuy, sheet, loop } from '../little-guy.js?v=f9cc86ce';
+//   import { littleGuy, sheet, loop } from '../little-guy.js?v=874a6b40';
 //   const view = sheet(stage.layer, { left: 0, top: 0, width: 600, height: 400 });
 //   const guy = littleGuy({ size: 60, x: 100, y: 300, signal: stage.signal });
 //   loop(dt => { guy.step(dt); view.clear(); guy.draw(view.pen); }, stage.signal);

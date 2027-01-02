@@ -1,11 +1,11 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
-import { wearRoom, wearWood } from './worn.js?v=f9cc86ce';
-import { putUp } from './front.js?v=f9cc86ce';
-import { visit } from './guest.js?v=f9cc86ce';
-import { solid, STEPS } from './solid.js?v=f9cc86ce';
-import { world, body, spot, inside, settle, STEP } from './physics.js?v=f9cc86ce';
-import { THINGS } from './things.js?v=f9cc86ce';
+import { wearRoom, wearWood } from './worn.js?v=874a6b40';
+import { putUp } from './front.js?v=874a6b40';
+import { visit } from './guest.js?v=874a6b40';
+import { solid, STEPS } from './solid.js?v=874a6b40';
+import { world, body, spot, inside, settle, STEP } from './physics.js?v=874a6b40';
+import { THINGS } from './things.js?v=874a6b40';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -629,12 +629,21 @@ function tick(now) {
   place();
   if ((busy || pending) && seen) frame = requestAnimationFrame(tick); else { before = 0; trim(W < 700 ? 16e6 : 45e6); }
 }
-// The bulb stutters when the wall comes down, and when the door does it goes out for
-// good. Each step is [seconds, brightness]: never more than three flashes a second.
+// The bulb stutters when the wall comes down, and when the door does it goes out.
+// After that it keeps trying, and never manages for long: the only steady light comes
+// from behind the small door. Each step is [seconds, brightness]: never more than
+// three flashes a second, and nothing of this with reduced motion.
 // Behind the wall nothing moves yet but the light.
 let covered = false, cover = null;
 let fault = { list: [], at: 0 }, passed = 0; // Real time, so that a slow computer is not left in the dark for longer.
 const WALL = [[.35, 1], [.1, .25], [.3, .9], [.4, .3], [.5, 1]], DEATH = [[.1, .3], [.35, .85], [.5, .12], [.3, .5], [.4, 0]], TRY = [[.12, .45], [.3, .05], [.25, .3]];
+const TRIES = [
+  [[.08, .4], [.3, .08], [.7, .9], [.12, .25], [.5, .7], [.2, .12]],
+  [[.1, .3], [.35, .04], [.25, .5], [.2, .1], [.95, .85], [.3, .18]],
+  [[.12, .5], [.45, 0], [.1, .35], [.3, .05], [.4, .6], [.15, .2]],
+  [[.5, .25], [.2, .5], [1.1, .95], [.1, .3]]
+];
+function trying() { later(1700 + 2400 * Math.random(), () => { if (dead && seen && !frozen && !guest && !fault.list.length) { fault = { at: 0, list: TRIES[Math.random() * TRIES.length | 0].map(d => [...d]) }; run(); } trying(); }); }
 function flicker() {
   if (!fault.list.length) return dead ? 0 : 1;
   fault.at += passed;
@@ -721,9 +730,8 @@ function fall(key) { const t = add(key, mix(X0, X1, .5) + (Math.random() - .5) *
 // The recordings, fetched when the closet opens and played through the same output as
 // every other sound, so that they stop with it.
 const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay', 'small-no', 'small-still', 'small-day', 'small-shout', 'small-button'];
-const VOICES = new URLSearchParams(location.search).get('voices') === '2' ? 'voice-2' : 'voice'; // Two sets to choose from, for now.
 const recordings = new Map();
-function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`${VOICES}/${name}.mp3${new URL(import.meta.url).search}`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
+function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name}.mp3${new URL(import.meta.url).search}`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
 // Starts a line and gives its length in seconds, or 0 if it cannot be played.
 async function voice(name) {
   const data = await recordings.get(name); if (!data || !audio) return 0;
@@ -772,7 +780,7 @@ function hop(k) {
   for (const t of things) if (!t.hung && !t.b.held && !(t === edge.t && edge.at)) { sim.wake(t.b); t.b.vy -= (45 + 75 * Math.random()) * Math.sqrt(u) * k; t.b.w += (Math.random() - .5) * .5 * k; }
 }
 // The string tries the bulb. It is no use.
-function pullCord() { wake(); bulb.tug = 1; click(.8); if (still) bulb.tug = 0; else { if (!frozen) bulb.v += .35; fault = { at: 0, list: TRY.map(d => [...d]) }; } said('The bulb is dead'); run(); }
+function pullCord() { wake(); bulb.tug = 1; click(.8); if (still) bulb.tug = 0; else { if (!frozen) bulb.v += .35; fault = { at: 0, list: TRY.map(d => [...d]) }; } said('The bulb is broken'); run(); }
 
 /* Picking up. */
 const back = (sx, sy, z) => [ex + (sx - ex) / near(z), ey + (sy - ey) / near(z)];
@@ -975,7 +983,7 @@ export function open(element, mend) {
     clearTimeout(sizing); timers.delete(sizing);
     sizing = later(150, () => { if (root.clientWidth === W && root.clientHeight === H) return; finger = null; refit(); draw(); place(); if (cover.up) cover.paint({ W, F, tall: plan === TALL }); guest?.resize(); run(); });
   });
-  fault = { at: 0, list: [] };
+  fault = { at: 0, list: [] }; if (!still) trying();
   size.observe(root);
   life.signal.addEventListener('abort', () => { eyes.disconnect(); size.disconnect(); });
   run();

@@ -2,9 +2,9 @@
 // around it. Every return trip from the demo it lands harder and they grow,
 // and the last one breaks through to what is behind.
 // Without this script, or with reduced motion, the section is simply there.
-import { carve, GROWING } from './cracks.js?v=f9cc86ce';
-import { fracture } from './fracture.js?v=f9cc86ce';
-import { scars, stickTape } from './tape.js?v=f9cc86ce';
+import { carve, GROWING } from './cracks.js?v=874a6b40';
+import { fracture } from './fracture.js?v=874a6b40';
+import { scars, stickTape } from './tape.js?v=874a6b40';
 
 const LAST = 4;
 // Trying out both: ?fall=down drops the pieces down the page.
@@ -24,7 +24,7 @@ const finished = animation => animation.finished.catch(() => {});
 
 // What is behind it. Fetched once the cracks start, and ready long before it breaks.
 let closet = null;
-const fetchCloset = () => (closet ??= import('./closet/room.js?v=f9cc86ce').catch(() => (closet = null)));
+const fetchCloset = () => (closet ??= import('./closet/room.js?v=874a6b40').catch(() => (closet = null)));
 
 let hits = 0;
 let armed = false;
