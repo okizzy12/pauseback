@@ -6,7 +6,7 @@ const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) 
 
 // Each line is a recording, played the moment its bubble appears.
 const LINES = { 'HEY!': 'hey', 'HOW’D YOU GET IN HERE?': 'how', 'GET OUT!': 'get-out', 'FINE.': 'fine', 'I’LL KICK YOU OUT MYSELF!': 'kick',
-  'out.': 'small-out', 'and stay out.': 'small-stay', 'no.': 'small-no', 'still no.': 'small-still', 'i can do this all day.': 'small-day', 'NO.': 'small-NO', 'there is a button. down there.': 'small-button' };
+  'out.': 'small-out', 'and stay out.': 'small-stay', 'no.': 'small-no', 'still no.': 'small-still', 'i can do this all day.': 'small-day', 'NO.': 'small-shout', 'there is a button. down there.': 'small-button' };
 
 export function visit(stage, api) {
   const { still, sound } = api;

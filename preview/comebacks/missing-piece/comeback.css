@@ -13,8 +13,10 @@
 }
 /* The side of things the page keeps the light from. */
 .mp-shade { background: #050b26b8 }
-/* A dark page needs a lighter hole. */
-[data-theme="dark"] .mp-shade { background: #050b2630 }
+/* On a dark page it takes a darker hole, and its torn edge to tell them apart. */
+[data-theme="dark"] .mp-shade { background: #01030ed9 }
+.mp-rim { position: absolute; top: -5px; width: 1px; height: 1px; overflow: visible }
+.mp-rim path { fill: none; stroke: #b9c8ec; stroke-width: 4px; stroke-linejoin: round }
 /* One pale closet floorboard, with a worn upper edge and a little grain. */
 .mp-board {
   overflow: hidden; box-shadow: 0 -2px 7px #04081c66;

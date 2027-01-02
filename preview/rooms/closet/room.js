@@ -730,11 +730,9 @@ function playing(dt) {
 // Into the small door, and out of the ceiling.
 // The recordings, fetched when the closet opens and played through the same output as
 // every other sound, so that they stop with it.
-const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay', 'small-no', 'small-still', 'small-day', 'small-NO', 'small-button'];
-// Trying voices out: ?voice=growler-deep&tiny=tiny-pip picks another pair.
-const chosenVoice = new URLSearchParams(location.search), BIG = chosenVoice.get('voice') ?? 'giant-deep', TINY = chosenVoice.get('tiny') ?? 'tiny-squeak';
+const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay', 'small-no', 'small-still', 'small-day', 'small-shout', 'small-button'];
 const recordings = new Map();
-function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name.startsWith('small') ? TINY : BIG}/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
+function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
 // Starts a line and gives its length in seconds, or 0 if it cannot be played.
 async function voice(name) {
   const data = await recordings.get(name); if (!data || !audio) return 0;

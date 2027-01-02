@@ -14,6 +14,11 @@ const NEAR = [60, 158, 36, 156, 8, 150], FAR = [76, 162, 130, 176, 191, 173];
 
 const make = (name, parent, tag = 'div') => { const e = document.createElement(tag); if (name) e.className = name; parent.append(e); return e; };
 const put = (e, left, top, width, height) => Object.assign(e.style, { left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' });
+// A line along the edge of some pieces.
+function outlined(parent, pieces, name) {
+  const svg = parent.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')), line = svg.appendChild(document.createElementNS(svg.namespaceURI, 'path'));
+  svg.setAttribute('class', name); line.setAttribute('d', pieces.map(piece => 'M' + piece.outline.map(spot => spot.join()).join('L') + 'Z').join('')); return line;
+}
 // Where a level line crosses an outline, from left to right.
 function crossings(outline, y) {
   const found = [];
@@ -101,11 +106,7 @@ export async function play(stage) {
     const copies = make('mp-tapes', layer); copies.style.transformOrigin = `${px}px ${py}px`; layer.insertBefore(copies, board);
     for (const { element, x, y, angle, long, wide } of strips) { const e = make('', copies, 'i'); put(e, x - long / 2, y - wide / 2, long, wide); e.style.rotate = angle + 'deg'; e.style.clipPath = element.style.clipPath; }
     // White on white, a loose piece would have no edge to push against, so it gets a thin dark one.
-    let edge = null;
-    if (extra !== 1) {
-      const svg = copies.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')); edge = svg.appendChild(document.createElementNS(svg.namespaceURI, 'path'));
-      svg.setAttribute('class', 'mp-edge'); edge.setAttribute('d', list.map(piece => 'M' + piece.outline.map(spot => spot.join()).join('L') + 'Z').join(''));
-    }
+    const edge = extra === 1 ? null : outlined(copies, list, 'mp-edge');
     const one = {
       dx: 0, dy: 0, a: 0, k: 1, up: false, done: false,
       // Where a spot on the sheet is now.
@@ -122,6 +123,7 @@ export async function play(stage) {
   };
   // Behind the page the curtain lies in its shadow, so that the hole is a dark one.
   const shade = make('mp-shade', stage.under); put(shade, V.left + 5, 5, V.width - 10, stage.height - 5); shade.style.transformOrigin = `${V.width / 2 - 5}px ${F - 5}px`;
+  outlined(shade, [missing], 'mp-rim').ownerSVGElement.style.left = -V.left - 5 + 'px'; // The torn edge of the hole. Only its inner half shows.
   const page = group(p.rest, p.free, V.left + V.width / 2, F), lost = group([missing], p.held, missing.x, missing.y, 2);
   page.paint(); lost.paint(); shade.style.visibility = 'hidden';
 

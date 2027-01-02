@@ -142,7 +142,7 @@ export async function play(stage) {
     if (fall?.hangs && sheet.s >= FAR && !swing) land();
     if (swing) {
       const t = swing.t += dt; sheet.up = t < .2 ? Math.sin(Math.PI * t / .2) * 8 * unit : 0;
-      if (swing.held) { sheet.a *= Math.exp(-dt * 16); if (Math.abs(sheet.a) < 2e-5) sheet.a = 0; } else sheet.a = -.8 * Math.PI / 180 * Math.sin(TURN * t / .62) * Math.exp(-1.5 * t);
+      if (swing.held) { sheet.a *= Math.exp(-dt * 26); if (Math.abs(sheet.a) < 2e-5) sheet.a = 0; } else sheet.a = -.8 * Math.PI / 180 * Math.sin(TURN * t / .62) * Math.exp(-1.5 * t);
     }
     if (loose) { loose.v += 5200 * dt; line.gone += loose.v * dt; }
     if (watch) watch();
