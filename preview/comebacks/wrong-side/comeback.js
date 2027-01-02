@@ -8,7 +8,7 @@ import { littleGuy, loop } from '../little-guy.js';
 
 const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => t * t * (3 - 2 * t), even = t => t, PAPER = 1.5 / 221;
-const PACE = 1.22; // How fast the whole thing goes.
+const PACE = 1.3; // How fast the whole thing goes.
 
 /* Sound: a handful of soft noises. Nothing at all when the browser does not allow it. */
 function noises() {
@@ -62,9 +62,10 @@ export async function play(stage) {
   if (reduced) {
     stage.showFloor(); for (const strip of tape) strip.show();
     if (signal.aborted) return;
-    const top = view(layer); guy.y = V.bottom + .62 * size; guy.say('there.', { keep: true }).catch(() => {}); for (let i = 0; i < 3; i++) guy.step(.3);
-    for (const d of [-1, 1]) grasp(d, { x: it.x + d * .74 * size, y: V.bottom - .07 * size });
-    top.fresh(); guy.drawBody(top.pen); guy.drawBubble(top.pen);
+    const top = view(layer); guy.y = V.bottom + .54 * size; guy.say('there.', { keep: true }).catch(() => {}); for (let i = 0; i < 3; i++) guy.step(.3);
+    top.fresh(); guy.drawBody(top.pen); const c = top.pen; c.strokeStyle = '#5b8df6'; c.lineCap = 'round'; c.lineWidth = 19 * K; // And two hands on the edge.
+    for (const d of [-1, 1]) { c.beginPath(); c.moveTo(it.x + d * .74 * size, V.bottom + 9); c.lineTo(it.x + d * .74 * size, V.bottom - .08 * size); c.stroke(); }
+    guy.drawBubble(top.pen);
     await new Promise(done => { const timer = setTimeout(done, 1800); signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true }); });
     guy.stop(); top.canvas.remove(); return;
   }
@@ -202,7 +203,8 @@ export async function play(stage) {
       return;
     }
     // On its way up: from the hem, or straight from the edge as long as the page is still below it.
-    const top = pageTop(), y = hemY(); ribbon(c, c => { if (y > V.top - 40 - V.height) { c.moveTo(HX, y - 14); c.lineTo(HX, y); } if (top > EDGE) c.lineTo(EX, EDGE); c.lineTo(EX, top); c.lineTo(EX, top + 8); });
+    const top = pageTop(), y = hemY(); c.fillStyle = '#b9c8ec8c'; c.fillRect(V.left, top - 1, V.width, 2); // Its upper edge, or a dark page is lost in the dark.
+    ribbon(c, c => { if (y > V.top - 40 - V.height) { c.moveTo(HX, y - 14); c.lineTo(HX, y); } if (top > EDGE) c.lineTo(EX, EDGE); c.lineTo(EX, top); c.lineTo(EX, top + 8); });
     onPage(c, top);
   }
   // What is stuck to the front of the page, all the way down to the roll, which is nearly empty now.
@@ -286,7 +288,7 @@ export async function play(stage) {
     hem.dip = 0; hem.h += .09 * size; hem.to = HANG + .62 * size; sound.plop(); want.strain = 0;
     const from = roll.x, g0 = it.x, G = HX - .42 * size; hold(-1, null); hold(1, null); guy.pose('up', { face: 1 }); want.low = .9; want.lean = -.24; look(0, -.4);
     await tween(210, t => { roll.x = mix(from, RX, t); roll.y = mix(F - 1, FEET + 2, t); roll.turn = (roll.x - from) / R; if (t > .25) roll.behind = false; it.x = mix(g0, G - .16 * size, t); });
-    it.sv += 7; sound.plop(); guy.pose('idle'); want.low = .95; want.lean = -.16; hem.to = HANG; look(0, 0); await wait(300); it.blink = 1; await wait(200);
+    it.sv += 7; sound.plop(); guy.pose('idle'); want.low = .95; want.lean = -.16; hem.to = HANG; look(0, 0); await wait(260); it.blink = 1; await wait(200);
 
     // Up. And the loose end, krrt.
     want.low = 0; want.lean = 0; it.sv -= 3; look(.8, .1); await tween(170, t => { it.x = mix(G - .16 * size, G, t); });
@@ -312,11 +314,11 @@ export async function play(stage) {
     // Gone. His arms have not heard yet.
     hold(-1, null); hold(1, null); want.strain = 0; want.lean = 0; roll.v = 60; roll.y = EDGE; look(.6, .6);
     along = dt => { roll.v += 1700 * dt; roll.y += roll.v * dt; roll.turn += 7 * dt; if (roll.y > V.bottom + 3 * R) { roll.shown = false; along = null; } };
-    await wait(340); look(0, 0); await wait(140); it.blink = 1; await wait(130);
+    await wait(310); look(0, 0); await wait(140); it.blink = 1; await wait(130);
 
     // It has landed in the pieces.
     sound.thud(); band.shake = 3.4; tween(90, t => { band.tight = t; }); guy.hop(it.x, it.y, { high: .13 * size, ms: 210, soft: 4 }).catch(() => {}); look(.3, 1); await wait(230);
-    guy.pose('peer', { face: 1 }); look(.9, 1); await wait(300);
+    guy.pose('peer', { face: 1 }); look(.9, 1); await wait(270);
     guy.pose('idle', { face: -1 }); look(-.9, .2); await wait(180); look(0, 0); await wait(230);
     // He wants it back. One small tug.
     const AT = .07, near = () => onTape(AT); const y0 = it.y; tween(300, t => { guy.y = mix(y0, FEET, t); }); await guy.walkTo(near().x - .78 * size, { speed: size * 5 }); guy.pose('idle', { face: 1 }); look(.6, 0); band.shake = 0; hold(1, near, 11); await wait(150);
@@ -325,9 +327,12 @@ export async function play(stage) {
     sound.click(); want.strain = 0; await wait(100); look(.35, -1); await wait(190);
 
     // Blinds.
-    band.hand = null; hold(1, null); guy.pose('up', { face: 1 }); want.lean = 0; sound.whirr(.95); const TOP = DEEP + 8 * unit;
+    band.hand = null; hold(1, null); guy.pose('up', { face: 1 }); want.lean = 0; sound.whirr(.9); const TOP = DEEP + 8 * unit;
     wait(260).then(() => { look(0, 0); it.blink = 0; }, () => {}); it.sv -= 2;
-    hem.to = hem.h; await tween(960, t => { rise = Math.max(.01, TOP * t); }, t => t ** 3.1);
+    hem.to = hem.h;
+    // It catches for a moment, as blinds do, when only his eyes still look over the page.
+    const EYES = DEEP + HEAD - (FEET - .61 * size); await tween(470, t => { rise = Math.max(.01, EYES * t); }, t => t ** 2.2);
+    sound.step(); await tween(230, t => { rise = EYES + .035 * size * t; }, even); const on = rise; await tween(400, t => { rise = mix(on, TOP, t); }, t => t ** 1.9);
     sound.clap(); stage.shake(7); stage.dust({ x: V.left + V.width / 2, y: Math.max(HEAD, V.top), rx: V.width * .48, ry: 3 }, 22, 150);
     core.falls = true; core.y = HEAD + LONG; core.v = -120; along = dt => { core.v += 2600 * dt; core.y += core.v * dt; if (core.y > V.bottom + size) { core.falls = false; along = null; } };
     await tween(150, t => { rise = TOP - 8 * unit * t; }); home = true; whole.style.transform = ''; for (const piece of pieces) piece.rest();

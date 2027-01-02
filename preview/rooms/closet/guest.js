@@ -65,8 +65,8 @@ export function visit(stage, api) {
   const HEAD = new Path2D('M100 30C132 30 149 52 158 82C169 120 150 148 100 148C50 148 31 120 42 82C51 52 68 30 100 30Z'), CURL = new Path2D('M93 40C86 26 90 11 103 9C113 8 117 17 111 21C106 24 106 31 110 40Z');
   const MIDDLE = new Path2D('M100 136C118 136 123 148 125 162C127 174 132 182 130 194C128 207 115 211 100 211C85 211 72 207 70 194C68 182 73 174 75 162C77 148 82 136 100 136Z'), BAND = new Path2D('M40 92C42 50 66 29 100 29C134 29 158 50 160 92');
   // Where each hand goes. These are left hands; right ones mirror them. Both arms are
-  // always the same length, bend at the elbow, and go up in front of its face.
-  const SHOULDER = [84, 158], BONE = 32.5, ARM = { down: [56, 197], hip: [74, 190], out: [24, 160], up: [46, 107], grab: [30, 126], tug: [42, 178], across: [143, 166] };
+  // always the same length, bend in one soft curve, and go up in front of its face.
+  const SHOULDER = [84, 158], LONG = 65, ARM = { down: [50, 210], hip: [74, 190], out: [24, 160], up: [46, 107], grab: [30, 126], tug: [42, 178], across: [143, 166] };
   const POSE = { idle: ['down', 'down'], hips: ['hip', 'hip'], point: ['hip', 'out'], up: ['up', 'up'], reach: ['down', 'grab'], pull: ['hip', 'tug'], drag: ['out', 'across'] };
   function body() {
     const k = size * it.k * PAPER, q = it.squash, stride = it.walk ? Math.sin(it.step) : 0, sulk = it.cross;
@@ -76,11 +76,11 @@ export function visit(stage, api) {
     for (const d of [-1, 1]) { const up = Math.max(0, d * stride) * 15 + (d < 0 ? it.lift * 24 : 0), swing = stride * d * 3; c.lineWidth = 24; c.beginPath(); c.moveTo(100 + d * 14, 190); c.lineTo(100 + d * 14.5 + swing, 218 - up); c.stroke(); }
     const swing = it.pose === 'idle' ? stride * 9 : 0, hands = [[-1, it.l[0] + swing, it.l[1]], [1, it.r[0] - swing, it.r[1]]], raised = ([, x, y]) => y < 150 || x > 104;
     const arm = ([d, x, y], front) => {
-      const [sx, sy] = SHOULDER, dx = x - sx, dy = y - sy, far = Math.hypot(dx, dy) || 1, go = Math.min(far, BONE * 2 - .5), hx = sx + dx / far * go, hy = sy + dy / far * go, out = Math.sqrt(BONE * BONE - go * go / 4);
-      // The elbow points away from the body, and down when the hand is up.
-      let nx = dy / far, ny = -dx / far; if (nx * 2 - ny > 0) { nx = -nx; ny = -ny; }
+      const [sx, sy] = SHOULDER, dx = x - sx, dy = y - sy, far = Math.hypot(dx, dy) || 1, go = Math.min(far, LONG - .5), hx = sx + dx / far * go, hy = sy + dy / far * go;
+      // The nearer the hand, the rounder the curve. It goes away from the body, and down when the hand is up.
+      const out = 2 * go * Math.sqrt((LONG / go - 1) * .375); let nx = dy / far, ny = -dx / far; if (nx * 2 - ny > 0) { nx = -nx; ny = -ny; }
       c.save(); if (d > 0) { c.translate(200, 0); c.scale(-1, 1); }
-      const line = (w, s) => { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (hx - sx) / 2 + nx * out, sy + (hy - sy) / 2 + ny * out); c.lineTo(hx, hy); c.stroke(); };
+      const line = (w, s) => { c.lineWidth = w; c.strokeStyle = s; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + (hx - sx) / 2 + nx * out, sy + (hy - sy) / 2 + ny * out, hx, hy); c.stroke(); };
       if (front) { line(19.5, EDGE); c.fillStyle = BLUE; c.beginPath(); c.arc(sx, sy, 11, 0, TURN); c.fill(); } line(16, BLUE); c.restore();
     };
     for (const h of hands) if (!raised(h)) arm(h, false);
