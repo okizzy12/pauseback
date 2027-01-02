@@ -50,5 +50,6 @@
 .cl-stage .cl-blind { position: absolute; z-index: 2; inset: 0 0 auto; padding: 0; border: 0; border-radius: 0; cursor: pointer; transform: translateY(-101%); -webkit-tap-highlight-color: transparent;
   background: linear-gradient(#04081c66, transparent 12% 90%, #04081c55), repeating-linear-gradient(90deg, #1c3aa8 0 2.5%, #2b55dc 5%, #2348c4 7.5%, #17318f 10%); box-shadow: 0 10px 24px #02061880 }
 .cl-stage .cl-blind:disabled { cursor: default; background-color: transparent }
+.cl-stage .cl-blind.cl-dropped { z-index: 6; cursor: default }
 .cl-blind i { position: absolute; inset: auto 0 0; height: 16px; background: linear-gradient(#e7edfa, #a8b5d3 55%, #6f7da0) }
 .cl-closed { position: absolute; left: 50%; top: 38%; translate: -50% -50%; rotate: -4deg; padding: .5rem 1.4rem; border-radius: 10px; color: #1b2956; background: linear-gradient(#f4f7fd, #ccd5e8); font-size: clamp(1.6rem, 5vw, 3rem); font-weight: 850; letter-spacing: .02em; box-shadow: 0 6px 14px #02061880, inset 0 0 0 4px #1b295626 }

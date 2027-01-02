@@ -2,9 +2,9 @@
 // around it. Every return trip from the demo it lands harder and they grow,
 // and the last one breaks through to what is behind.
 // Without this script, or with reduced motion, the section is simply there.
-import { carve, GROWING } from './cracks.js?v=1e18c48d';
-import { fracture } from './fracture.js?v=1e18c48d';
-import { scars, stickTape } from './tape.js?v=1e18c48d';
+import { carve, GROWING } from './cracks.js?v=d48a614f';
+import { fracture } from './fracture.js?v=d48a614f';
+import { scars, stickTape } from './tape.js?v=d48a614f';
 
 const LAST = 4;
 // Trying out both: ?fall=down drops the pieces down the page.
@@ -24,7 +24,12 @@ const finished = animation => animation.finished.catch(() => {});
 
 // What is behind it. Fetched once the cracks start, and ready long before it breaks.
 let closet = null;
-const fetchCloset = () => (closet ??= import('./closet/room.js?v=1e18c48d').catch(() => (closet = null)));
+const fetchCloset = () => (closet ??= import('./closet/room.js?v=d48a614f').catch(() => (closet = null)));
+// Who puts it back together: he who lives in there.
+let comeback = null;
+const fetchComeback = () => (comeback ??= import('./comeback.js?v=d48a614f').catch(() => (comeback = null)));
+// Ends the comeback that is playing right now, if any.
+let skip = null;
 
 let hits = 0;
 let armed = false;
@@ -51,6 +56,8 @@ function noise(...keys) {
   h ^= h >>> 15;
   return ((Math.imul(h, 2246822519) >>> 0) / 4294967296) * 2 - 1;
 }
+
+const outgrown = () => plan && (plan.width !== section.clientWidth || plan.height !== section.clientHeight);
 
 // Where an element lies in the section, ignoring any tilt or animation.
 function footprint(element) {
@@ -274,7 +281,8 @@ function settleAll() {
 
 // Cut the section up into the pieces that can be seen right now, each with its way
 // down. `small` is a phone, where the pieces burst apart more before they sink.
-function cutUp() {
+// With `all`, every piece is made and none of them moves yet.
+function cutUp(all = false) {
   const { far, height, width, ratio, title } = plan;
   const small = width < 680, top = -section.getBoundingClientRect().top;
   // Everything heads for one vanishing point.
@@ -293,9 +301,10 @@ function cutUp() {
   const pen = sheet.getContext('2d');
   pen.setTransform(ratio, 0, 0, ratio, 0, 0);
   drawCracks(pen, LAST);
-  const moves = [];
+  const moves = [], cut = [];
   for (const [i, piece] of plan.pieces.entries()) {
-    if (piece.width < 1 || piece.height < 1 || piece.top > top + innerHeight + 160 || piece.top + piece.height < top - 160) continue;
+    if (piece.width < 1 || piece.height < 1) continue;
+    if (!all && (piece.top > top + innerHeight + 160 || piece.top + piece.height < top - 160)) continue;
     const shard = document.createElement('div');
     shard.style.cssText = `left:${piece.left}px;top:${piece.top}px;width:${piece.width}px;height:${piece.height}px;` +
       `clip-path:polygon(${piece.outline.map(p => `${(p[0] - piece.left).toFixed(1)}px ${(p[1] - piece.top).toFixed(1)}px`).join(',')})`;
@@ -308,6 +317,7 @@ function cutUp() {
     marks.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1';
     shard.append(copy, marks);
     shards.append(shard);
+    cut.push(piece);
     const cx = piece.left + piece.width / 2 - middle.x, cy = piece.top + piece.height / 2 - middle.y;
     const away = Math.min(1, Math.hypot(cx, cy) / reach);
     if (DOWN) {
@@ -328,6 +338,7 @@ function cutUp() {
       { transform: `translate(${-cx * .8}px, ${-cy * .8}px) scale(.09) rotate(${noise(i, 4) * (small ? 210 : 130)}deg)`, opacity: 0 }
     ], { duration: 1250 + 350 * Math.abs(noise(i, 5)), delay: (small ? 260 : 420) * away, fill: 'both' }]);
   }
+  if (all) return { shards, middle, parts: moves.map(([element, frames], i) => ({ element, piece: cut[i], sunk: frames.at(-1).transform })) };
   section.append(shards);
   return { shards, falls: moves.map(([shard, frames, timing]) => shard.animate(frames, timing)), middle };
 }
@@ -346,29 +357,16 @@ async function shatter() {
   shake(16);
   puffOut({ ...plan.title, x: middle.x, y: middle.y }, 90, 760);
   broken = true;
+  fetchComeback();
   await Promise.all(falls.map(finished));
   shards.remove();
 }
 
-// Everything comes back from where it was, like the app itself. More or less.
-async function mend() {
-  if (!broken || busy) return;
-  busy = true;
-  if (!calm.matches) {
-    const { shards, falls } = cutUp();
-    for (const fall of falls) {
-      fall.pause();
-      fall.currentTime = fall.effect.getComputedTiming().endTime;
-      fall.updatePlaybackRate(-1.35);
-      fall.play();
-    }
-    await Promise.all(falls.map(finished));
-    requestAnimationFrame(() => shards.remove());
-    shake(5);
-  }
+// The repaired floor takes the place of the room. All cracks show for a moment,
+// then most of them close.
+function showFloor() {
   slab.style.visibility = '';
   section.classList.remove('open');
-  (await closet)?.close();
   room.hidden = true;
   broken = null;
   // A few cracks stay open. Tape will have to do.
@@ -380,10 +378,191 @@ async function mend() {
   blows = [];
   paint();
   run();
-  await stickTape({ slab, heading, steps }, plan, !calm.matches);
+}
+
+async function mend() {
+  if (!broken || busy) return;
+  busy = true;
+  if (calm.matches || !await comeBack()) {
+    // Without him, everything comes back from where it was.
+    if (!calm.matches) {
+      const { shards, falls } = cutUp();
+      for (const fall of falls) {
+        fall.pause();
+        fall.currentTime = fall.effect.getComputedTiming().endTime;
+        fall.updatePlaybackRate(-1.35);
+        fall.play();
+      }
+      await Promise.all(falls.map(finished));
+      requestAnimationFrame(() => shards.remove());
+      shake(5);
+    }
+    (await closet)?.close();
+    showFloor();
+    await stickTape({ slab, heading, steps }, plan, !calm.matches);
+  }
   busy = false;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
+}
+
+// Everything a comeback could touch, so that it can be put back exactly.
+function remember() {
+  const around = [document.documentElement, document.head, document.body, section.parentElement];
+  return [...around, section, ...section.querySelectorAll('*')].map(element => ({
+    element, children: [...element.childNodes],
+    attributes: new Map([...element.attributes].map(({ name, value }) => [name, value]))
+  }));
+}
+function restore(saved) {
+  for (const animation of section.getAnimations({ subtree: true })) animation.cancel();
+  for (const { element, children, attributes } of saved) {
+    for (const name of element.getAttributeNames()) if (!attributes.has(name)) element.removeAttribute(name);
+    for (const [name, value] of attributes) {
+      // The visitor may have switched to dark mode in the meantime.
+      if (name === 'data-theme' || element.getAttribute(name) === value) continue;
+      // The site's security policy blocks setAttribute('style').
+      if (name === 'style') element.style.cssText = value;
+      else element.setAttribute(name, value);
+    }
+    // Take out what was added first: moving the rest would lose the focus.
+    for (const child of [...element.childNodes]) if (!children.includes(child)) child.remove();
+    if (children.length !== element.childNodes.length || children.some((child, i) => child !== element.childNodes[i])) element.replaceChildren(...children);
+  }
+}
+function cover(name) {
+  const element = document.createElement('div');
+  element.className = name;
+  element.setAttribute('aria-hidden', 'true');
+  return element;
+}
+// The tape is stuck on already, but each strip stays hidden until show().
+function hiddenTape() {
+  stickTape({ slab, heading, steps }, plan, false);
+  const view = visibleWindow(), places = [
+    { holds: 'title', element: heading, box: plan.title },
+    ...steps.map((step, index) => ({ holds: 'popup', index, element: step.querySelector('.shot'), box: plan.popups[index] })),
+    { holds: 'crack', element: slab, box: { x: 0, y: 0, rx: 0, ry: 0 } }
+  ];
+  return places.flatMap(({ holds, index = 0, element: place, box }) => [...place.querySelectorAll(':scope > .tapes > i')].map(element => {
+    const [left, top, long, wide] = ['left', 'top', 'width', 'height'].map(side => parseFloat(element.style[side]));
+    const x = box.x - box.rx + left + long / 2, y = box.y - box.ry + top + wide / 2, angle = parseFloat(element.style.rotate);
+    element.style.visibility = 'hidden';
+    if (holds === 'crack') {
+      const gap = ({ line }) => Math.min(...line.map(point => Math.hypot(point[0] - x, point[1] - y)));
+      index = plan.scars.reduce((best, scar, i) => (gap(scar) < gap(plan.scars[best]) ? i : best), 0);
+    }
+    const reach = long / 2;
+    return {
+      element, x, y, angle, long, wide, holds, index,
+      onScreen: x + reach > view.left && x - reach < view.right && y + reach > view.top && y - reach < view.bottom,
+      show() { element.style.visibility = 'visible'; }
+    };
+  }));
+}
+function visibleWindow() {
+  const box = section.getBoundingClientRect();
+  const left = Math.max(0, -box.left), top = Math.max(0, -box.top);
+  const right = Math.max(left, Math.min(box.width, document.documentElement.clientWidth - box.left)), bottom = Math.max(top, Math.min(box.height, innerHeight - box.top));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+// He brings the page back. However that goes, the page ends up the same. Returns
+// false when it failed, with everything still broken.
+async function comeBack() {
+  const [behind, story] = await Promise.all([fetchCloset(), fetchComeback()]);
+  if (!story) return false;
+  // The curtain comes down first, if it was still up. His story begins behind it.
+  await behind?.shut();
+  behind?.close();
+  const before = remember(), over = new AbortController();
+  let shown = false, playing;
+  try {
+    const under = cover('comeback-under'), layer = cover('comeback-layer'), exit = document.createElement('div');
+    exit.className = 'comeback-skip';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Skip';
+    exit.append(button);
+    const { shards, parts } = cutUp(true), view = visibleWindow();
+    const pieces = parts.map(({ element, piece, sunk }) => {
+      const { left, top, width, height, outline } = piece;
+      element.style.transform = sunk;
+      element.style.opacity = '0';
+      return {
+        element, sunk, outline: outline.map(([x, y]) => [x, y]), box: { left, top, width, height },
+        x: left + width / 2, y: top + height / 2,
+        onScreen: left < view.right && left + width > view.left && top < view.bottom && top + height > view.top,
+        rest() {
+          for (const animation of element.getAnimations()) animation.cancel();
+          element.style.transform = element.style.opacity = '';
+        }
+      };
+    });
+    const tape = hiddenTape();
+    section.append(under, shards, layer, exit);
+    room.inert = true;
+    button.focus({ preventScroll: true });
+
+    const swap = () => {
+      if (shown || over.signal.aborted) return;
+      shown = true;
+      const loose = pieces.filter(({ element }) => {
+        const style = getComputedStyle(element);
+        return !element.isConnected || style.opacity !== '1' || [style.transform, style.translate, style.scale, style.rotate].some(value => value !== 'none');
+      });
+      if (loose.length && !calm.matches) console.warn(`[comeback] ${loose.length} of ${pieces.length} pieces were not at rest when the floor was shown`);
+      showFloor();
+      requestAnimationFrame(() => shards.remove());
+    };
+    const stage = {
+      section, layer, under, pieces, tape, signal: over.signal, unit: plan.unit, width: plan.width, height: plan.height,
+      reduced: calm.matches, get view() { return visibleWindow(); },
+      showFloor: swap, shake, dust: puffOut
+    };
+    const skipped = new Promise(done => { skip = () => done(true); });
+    button.addEventListener('click', () => skip?.());
+    addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      skip?.();
+    }, { signal: over.signal });
+    playing = Promise.resolve(story.play(stage));
+    if (!await Promise.race([playing.then(() => false), skipped])) {
+      swap();
+      const missing = tape.filter(({ element, onScreen }) => onScreen && (!element.isConnected || getComputedStyle(element).visibility === 'hidden')).length;
+      if (missing && !calm.matches) console.warn(`[comeback] ${missing} strips of tape were never shown`);
+    }
+  } catch (error) {
+    console.error('[comeback] failed:', error);
+    skip = null;
+    over.abort();
+    restore(before);
+    if (outgrown()) makePlan();
+    // Back to the open room, for the usual way.
+    taped = false;
+    broken = true;
+    damage = closing = 0;
+    paint();
+    return false;
+  }
+  skip = null;
+  over.abort();
+  const fading = closing;
+  restore(before);
+  if (outgrown()) makePlan();
+  showFloor();
+  if (shown) closing = fading;
+  paint();
+  heading.tabIndex = -1;
+  const after = remember();
+  stickTape({ slab, heading, steps }, plan, false);
+  // Skipped, and it may still be busy: sweep up once more when it is done.
+  playing.catch(() => {}).then(() => {
+    restore(after);
+    stickTape({ slab, heading, steps }, plan, false);
+  });
+  return true;
 }
 
 function start() {
@@ -423,12 +602,14 @@ function start() {
   }, { rootMargin: '100000px 0px 0px 0px' }).observe(heading);
   arrivals.observe(row);
   new ResizeObserver(() => {
-    if (!plan || (plan.width === section.clientWidth && plan.height === section.clientHeight)) return;
+    if (!outgrown()) return;
+    // The pieces no longer fit: go straight to the end, which measures again.
+    if (skip) return skip();
     makePlan();
     paint();
     if (taped) stickTape({ slab, heading, steps }, plan, false);
   }).observe(section);
   new MutationObserver(() => paint()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  calm.addEventListener('change', () => { if (calm.matches) { armed = false; settleAll(); row.classList.remove('falling'); } });
+  calm.addEventListener('change', () => { if (calm.matches) { skip?.(); armed = false; settleAll(); row.classList.remove('falling'); } });
 }
 if (!calm.matches && 'IntersectionObserver' in window) start();

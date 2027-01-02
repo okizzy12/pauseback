@@ -219,6 +219,16 @@ main { overflow-x: clip }
 .shards { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
 .shards > div { position: absolute; overflow: hidden; will-change: transform }
 
+/* While he puts it back together: one layer under the pieces and one on top of everything. */
+.comeback-under, .comeback-layer, .comeback-skip { position: absolute; inset: 0; pointer-events: none }
+.comeback-under, .comeback-layer { overflow: clip }
+.comeback-layer { z-index: 6 }
+.comeback-skip { z-index: 7; padding: 1rem }
+.comeback-skip button {
+  position: sticky; top: calc(100svh - 3.6rem); display: block; margin-left: auto; padding: .4rem .95rem; border-radius: 99px;
+  background: #fff; color: #0a45f5; font-size: .95rem; font-weight: 650; box-shadow: 0 0 0 1px #dbe6fb; pointer-events: auto;
+}
+
 /* What is behind it. */
 .backroom { position: absolute; inset: 0; background: #0a1434 }
 

@@ -1,6 +1,6 @@
 // After it has been broken, the page is put back together with tape: on the title,
 // on the corners of the popups, and across the few cracks that are still there.
-import { randomizer } from './pieces.js?v=1e18c48d';
+import { randomizer } from './pieces.js?v=d48a614f';
 
 let stuck = [];
 

@@ -112,8 +112,8 @@ const SURGE = .9;
 let drag, rebound, frame, previousTime, lastBar;
 let dirty = true;
 
-// Leave the whole return, plus a second at full volume, on the clock.
-const latest = length => span - length - WAIT - RISE - 1;
+// All the way to the end. The sound may then come back after the edge.
+const latest = length => span - length;
 const px = time => time * scale;
 const decimal = value => +value.toFixed(1);
 function setText(element, text) {
@@ -152,9 +152,9 @@ function describe() {
     ? 'The audio stops at ' + from + ' and resumes there.'
     : 'The audio advances from ' + from + ' to ' + to +
       (mode === 'mute' ? ' silently.' : ' at ' + QUIET * 100 + '% volume.');
-  setText(status, 'Video from ' + from + ' to ' + stamp(score.end) + '. ' + outcome +
+  setText(status, 'Video from ' + from + ' to ' + stamp(score.end) + '. ' + outcome + (resume >= span ? '' :
     ' After a ' + WAIT + ' second wait the volume starts rising at ' + stamp(resume) +
-    ' and reaches full volume at ' + stamp(resume + RISE) + '.');
+    ' and reaches full volume at ' + stamp(resume + RISE) + '.'));
 }
 
 function positionClip() {
@@ -204,7 +204,7 @@ function measure() {
 // The pause symbol stands in the gap.
 function placeCut() {
   const { start, resume } = score;
-  const edges = [px(start), px(resume)];
+  const edges = [px(start), Math.min(width, px(resume))];
   const mid = (edges[0] + edges[1]) / 2, gap = edges[1] - edges[0];
   cups.hidden = !score.delay || gap < 60;
   if (!cups.hidden) {

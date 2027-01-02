@@ -1,11 +1,11 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
-import { wearRoom, wearWood } from './worn.js?v=1e18c48d';
-import { putUp } from './front.js?v=1e18c48d';
-import { visit } from './guest.js?v=1e18c48d';
-import { solid, STEPS } from './solid.js?v=1e18c48d';
-import { world, body, spot, inside, settle, STEP } from './physics.js?v=1e18c48d';
-import { THINGS } from './things.js?v=1e18c48d';
+import { wearRoom, wearWood } from './worn.js?v=d48a614f';
+import { putUp } from './front.js?v=d48a614f';
+import { visit } from './guest.js?v=d48a614f';
+import { solid, STEPS } from './solid.js?v=d48a614f';
+import { world, body, spot, inside, settle, STEP } from './physics.js?v=d48a614f';
+import { THINGS } from './things.js?v=d48a614f';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -987,6 +987,14 @@ export function open(element, mend) {
   size.observe(root);
   life.signal.addEventListener('abort', () => { eyes.disconnect(); size.disconnect(); });
   run();
+}
+// Brings the curtain down over everything, if it is not down already.
+export async function shut() {
+  if (!root || guest?.covers) return;
+  const blind = document.createElement('div'); blind.className = 'cl-blind cl-dropped'; blind.innerHTML = '<span class="cl-closed">CLOSED</span><i></i>'; blind.style.height = F + 'px';
+  root.append(blind); tone(240, .035, .4, 'triangle', 900);
+  if (!still) await blind.animate([{ transform: 'translateY(-101%)', easing: 'cubic-bezier(.55, 0, .9, .6)' }, { transform: 'none', offset: .74, easing: 'ease-out' }, { transform: 'translateY(-1.6%)', offset: .87, easing: 'ease-in' }, { transform: 'none' }], { duration: 620, fill: 'forwards' }).finished.catch(() => {});
+  tone(66, .24, .42, 'sine', 26); guest?.hold(true); root?.querySelector('.cl-shout')?.remove();
 }
 export function close() {
   if (!root) return;
