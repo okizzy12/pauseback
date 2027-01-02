@@ -8,7 +8,7 @@ import { littleGuy, loop } from '../little-guy.js';
 
 const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => t * t * (3 - 2 * t), even = t => t, PAPER = 1.5 / 221;
-const PACE = 1.1; // How fast the whole thing goes.
+const PACE = 1.22; // How fast the whole thing goes.
 
 /* Sound: a handful of soft noises. Nothing at all when the browser does not allow it. */
 function noises() {
@@ -87,8 +87,8 @@ export async function play(stage) {
 
   /* The curtain, the roll and the tape. */
   const hem = { h: 0, v: 0, to: 0, dip: 0 }, hemY = () => F - hem.h - rise + hem.dip + shiver() * .35;
-  const EX = Math.min(HX + 3 * size, V.right - 132), RX = HX + .88 * size, STUCK = HX + 1.28 * size;
-  const roll = { x: STUCK, y: F - 5, turn: 0, shown: true, behind: true, v: 0 };
+  const EX = Math.min(HX + 3 * size, V.right - 132), RX = HX + .78 * size, STUCK = HX + 1.28 * size;
+  const roll = { x: STUCK, y: F - 1, turn: 0, shown: true, behind: true, v: 0 };
   const band = { way: 'on', x: 0, y: 0, tight: 0, shake: 0, hand: null, left: 1 }; // way: on the roll, in his hand, stuck to the hem, or gone.
   let clock = 0;
   const shiver = () => Math.sin(clock * 74) * band.shake;
@@ -128,7 +128,10 @@ export async function play(stage) {
     const pen = canvas.getContext('2d'), image = pen.createImageData(w, h), tall = (x, y) => { const Y = (y / h - .5) / .46, X = (x / w - .5) / (.44 * (1 - .13 * Y)), r = X * X + Y * Y; return r < 1 ? (1 - r) ** 1.5 : 0; };
     const slope = []; let most = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = -.62 * (tall(x + 1, y) - tall(x - 1, y)) - .78 * (tall(x, y + 1) - tall(x, y - 1)); slope.push(s); most = Math.max(most, Math.abs(s)); }
-    slope.forEach((s, i) => { const light = s < 0; image.data.set(light ? [255, 255, 255, 0] : [8, 20, 70, 0], i * 4); image.data[i * 4 + 3] = Math.min(1, Math.abs(s) / most) * 255 * .18; });
+    slope.forEach((s, i) => { // Light and shade, and a faint dark foot all the way round, or the lit side would be lost on white.
+      const h = tall(i % w, Math.floor(i / w)), foot = .12 * Math.min(1, h * 9) * (1 - h) ** 4, lit = Math.sign(s) * (Math.abs(s) / most) ** .7 * .18 * (s < 0 ? Math.min(1, h * 2.2) : 1) + foot;
+      image.data.set(lit < 0 ? [255, 255, 255] : [8, 20, 70], i * 4); image.data[i * 4 + 3] = Math.min(.18, Math.abs(lit)) * 255;
+    });
     pen.putImageData(image, 0, 0); return canvas;
   })();
   const strips = tape.filter(({ onScreen }) => onScreen);
@@ -142,20 +145,25 @@ export async function play(stage) {
   /* The loose piece. He can only look out where his head fits, so that is worked out first. */
   const moved = (piece, [x, y], dx, a) => { const X = x - piece.x, Y = y - piece.y, co = Math.cos(a), si = Math.sin(a); return [piece.x + X * co - Y * si + dx, piece.y + X * si + Y * co]; };
   const flap = (() => {
-    const dots = []; for (let x = 20; x <= 180; x += 10) for (let y = 12; y <= 150; y += 9) if (((x - 100) / 80) ** 2 + ((y - 90) / 72) ** 2 <= 1) dots.push([(x - 100) * K, (y - 230) * K]);
-    const aim = { x: V.left + .45 * V.width, y: F - .9 * size }, far = ({ x, y }) => Math.hypot(x - aim.x, y - aim.y);
+    const head = [], rest = []; for (let x = 20; x <= 180; x += 20) for (let y = 12; y <= 150; y += 17) if (((x - 100) / 80) ** 2 + ((y - 90) / 74) ** 2 <= 1) head.push([(x - 100) * K, (y - 230) * K]);
+    for (let y = 172; y <= 226; y += 18) for (const x of [78, 100, 122]) rest.push([(x - 100) * K, (y - 230) * K]);
+    const aim = { x: V.left + .45 * V.width, y: F - .9 * size }, far = ({ x, y }) => Math.hypot(x - aim.x, y - aim.y), end = V.right - 120 - .5 * size;
+    const coarse = outline => { const kept = []; for (const p of outline) if (!kept.length || Math.hypot(p[0] - kept.at(-1)[0], p[1] - kept.at(-1)[1]) > .09 * size) kept.push(p); return kept; };
     let best = null;
-    for (const piece of loosePieces.filter(({ box }) => box.width >= 1.6 * size).sort((a, b) => far(a) - far(b)).slice(0, 7)) {
-      for (let wide = 1.15; wide <= 1.76; wide += .1) for (const turn of [-7, -4, 0, 4]) {
-        const a = turn * Math.PI / 180, outline = piece.outline.map(point => moved(piece, point, -wide * size, a));
-        for (let x = Math.max(piece.box.left, V.left + size); x <= Math.min(piece.box.left + piece.box.width, V.right - 120 - .5 * size); x += size * .08) for (const low of [0, .5, 1]) {
-          const free = dots.filter(([X, Y]) => { const px = x + X, py = FEET + Y + low * 22 * K; return within(px, py, piece.outline) && !within(px, py, outline); }).length / dots.length;
-          const worth = Math.min(free, .985) - .02 * wide - .01 * low - .0004 * far(piece) / unit;
+    for (const piece of loosePieces.filter(({ box, outline }) => box.width >= 1.6 * size && box.top < FEET - size && box.top + box.height > FEET - size).sort((a, b) => far(a) - far(b)).slice(0, 5)) {
+      const still = coarse(piece.outline);
+      for (const wide of [1.15, 1.3, 1.45, 1.6]) for (const turn of [-7, -3, 3]) {
+        const a = turn * Math.PI / 180, away = still.map(point => moved(piece, point, -wide * size, a));
+        for (let x = Math.max(piece.box.left, V.left + size); x <= Math.min(piece.box.left + piece.box.width, end); x += size * .12) for (const low of [0, .7]) {
+          const open = dots => dots.filter(([X, Y]) => { const px = x + X, py = FEET + Y + low * 22 * K; return within(px, py, still) && !within(px, py, away); }).length / dots.length, free = open(head);
+          if (free < (best?.free ?? 0) - .1) continue;
+          const worth = free - .07 * open(rest) - .02 * wide - .01 * low - .0004 * far(piece) / unit; // Of the rest of him we need not see much.
           if (!best || worth > best.worth) best = { piece, wide, a, x, low, free, worth };
         }
       }
     }
-    return Object.assign(best, { open: 0 });
+    // On a very odd window there may be no such piece: then the nearest one will have to do.
+    return Object.assign(best ?? { piece: [...pieces].sort((a, b) => far(a) - far(b))[0], wide: 1.3, a: 0, x: aim.x, low: 0 }, { open: 0 });
   })();
   flap.at = point => moved(flap.piece, point, -flap.open * flap.wide * size, flap.open * flap.a);
   // The right edge of the loose piece at some height, wherever it is now.
@@ -170,7 +178,7 @@ export async function play(stage) {
   }
 
   /* Drawing. */
-  const TAPE = '#c4cee2', RIM = '#98a5c4';
+  const TAPE = '#c4cee2', RIM = '#8592b6';
   function floor(c) {
     let f = c.createLinearGradient(0, F, 0, EDGE); f.addColorStop(0, '#8d9abb'); f.addColorStop(.3, '#b1bdd6'); f.addColorStop(1, '#c6d0e4');
     c.fillStyle = f; c.fillRect(V.left, F, V.width, EDGE - F);
@@ -261,11 +269,11 @@ export async function play(stage) {
   /* The story. */
   try {
     // Out under the curtain, backwards, and after him the roll. It is too fat.
-    it.x = STUCK - .75 * size; it.y = F - 6; it.face = 1; guy.pose('push', { face: 1 }); look(.8, .5); want.low = .8; want.lean = .1; it.low = .8;
+    it.x = STUCK - .75 * size; it.y = F - 2; it.face = 1; guy.pose('push', { face: 1 }); look(.8, .5); want.low = .8; want.lean = .1; it.low = .8;
     hold(-1, () => rim(.34 * size), 99); hold(1, () => rim(.2 * size), 99);
     hem.to = HANG; await wait(220);
     hem.to = 1.5 * size; sound.step(); it.walking = true; const x0 = it.x, x1 = STUCK - STAND;
-    await tween(470, t => { it.x = mix(x0, x1, t); it.y = mix(F - 6, FEET, t); guy.ground = it.y; it.step = t * Math.PI * 3; if (t > .5) inside = false; }, even);
+    await tween(400, t => { it.x = mix(x0, x1, t); it.y = mix(F - 2, FEET, t); guy.ground = it.y; it.step = t * Math.PI * 3; if (t > .5) inside = false; }, even);
     it.walking = false; it.step = 0; sound.step(); hem.to = HANG; await wait(170);
     // One tug, two tugs.
     const tug = async (far, ms) => {
@@ -273,45 +281,45 @@ export async function play(stage) {
       await tween(ms, t => { const s = Math.sin(Math.PI * Math.min(1, t * 1.25) * .5); roll.x = STUCK - far * s; it.x = x1 - far * s; hem.dip = -far * .7 * s; });
     };
     const slack = ms => { want.strain = 0; want.lean = .1; const a = STUCK - roll.x; return tween(ms, t => { roll.x = STUCK - a * (1 - t); it.x = x1 - a * (1 - t); hem.dip = -a * .7 * (1 - t); }); };
-    await tug(.07 * size, 190); await slack(130); await wait(90); await tug(.13 * size, 270);
+    await tug(.07 * size, 190); await slack(130); await wait(60); await tug(.13 * size, 270);
     // Pop.
     hem.dip = 0; hem.h += .09 * size; hem.to = HANG + .62 * size; sound.plop(); want.strain = 0;
-    const from = roll.x, g0 = it.x, G = HX - .3 * size; hold(-1, null); hold(1, null); guy.pose('up', { face: 1 }); want.low = .9; want.lean = -.24; look(0, -.4);
-    await tween(210, t => { roll.x = mix(from, RX, t); roll.y = mix(F - 5, FEET + 2, t); roll.turn = (roll.x - from) / R; if (t > .25) roll.behind = false; it.x = mix(g0, G - .16 * size, t); });
+    const from = roll.x, g0 = it.x, G = HX - .42 * size; hold(-1, null); hold(1, null); guy.pose('up', { face: 1 }); want.low = .9; want.lean = -.24; look(0, -.4);
+    await tween(210, t => { roll.x = mix(from, RX, t); roll.y = mix(F - 1, FEET + 2, t); roll.turn = (roll.x - from) / R; if (t > .25) roll.behind = false; it.x = mix(g0, G - .16 * size, t); });
     it.sv += 7; sound.plop(); guy.pose('idle'); want.low = .95; want.lean = -.16; hem.to = HANG; look(0, 0); await wait(300); it.blink = 1; await wait(200);
 
     // Up. And the loose end, krrt.
     want.low = 0; want.lean = 0; it.sv -= 3; look(.8, .1); await tween(170, t => { it.x = mix(G - .16 * size, G, t); });
     hold(1, () => rim(.5 * size), 14); await wait(100);
-    const from1 = rim(.5 * size), high = { x: G + .36 * size, y: FEET - .92 * size }; Object.assign(band, from1); band.way = 'hand'; hold(1, () => ({ x: band.x, y: band.y })); sound.rip(); look(.5, -.1);
+    const from1 = rim(.5 * size), high = { x: G + .66 * size, y: FEET - .6 * size }; Object.assign(band, from1); band.way = 'hand'; hold(1, () => ({ x: band.x, y: band.y })); sound.rip(); look(.5, -.1);
     await tween(190, t => { band.x = mix(from1.x, high.x, t); band.y = mix(from1.y, high.y, t); roll.turn -= .004; });
     await wait(120); look(-.95, 0); await wait(220); look(.95, -.05); await wait(210);
     // The nearest thing will do.
     look(.5, -.15); const from2 = { x: band.x, y: band.y };
-    await tween(140, t => { const to = hemSpot(); band.x = mix(from2.x, to.x, t); band.y = mix(from2.y, to.y, t); });
-    band.way = 'stuck'; sound.pat(); hem.v -= 30; let off = 0; hold(1, () => { const s = hemSpot(); return { x: s.x - off * .6, y: s.y - off }; }, 99);
+    it.step = 0; it.walking = true; await tween(200, t => { it.x = G - .32 * size * t; it.step = t * Math.PI; const to = hemSpot(); band.x = mix(from2.x, to.x, t); band.y = mix(from2.y, to.y, t); });
+    it.walking = false; it.step = 0; band.way = 'stuck'; sound.pat(); hem.v -= 30; let off = 0; hold(1, () => { const s = hemSpot(); return { x: s.x - off * .6, y: s.y - off }; }, 99);
     for (let i = 0; i < 2; i++) { await tween(110, t => { off = Math.sin(Math.PI * t) * .15 * size; }, even); sound.pat(); hem.v -= 24; } await wait(40);
 
     // And now the roll, out of the way.
     hold(-1, () => rim(.62 * size), 9); hold(1, () => rim(.42 * size), 9); guy.pose('push', { face: 1 }); look(.8, .3);
-    await tween(120, t => { it.x = mix(G, roll.x - STAND, t); }); want.lean = .2; want.strain = 1; await wait(100);
-    const LIP = EDGE - 1, start = { x: roll.x, y: roll.y }, long = 1000; let far = 0; sound.rumble(long / 1000);
+    await tween(150, t => { it.x = mix(G - .32 * size, roll.x - STAND, t); }); want.lean = .2; want.strain = 1; await wait(100);
+    const LIP = EDGE - 1, start = { x: roll.x, y: roll.y }, long = 930; let far = 0; sound.rumble(long / 1000);
     it.walking = true; wait(360).then(() => { want.lean = -.26; want.strain = 1; look(.3, .1); }, () => {});
     await tween(long, t => {
-      const e = .25 * t + .75 * t * t, x = mix(start.x, EX, e); roll.x = x; roll.y = mix(start.y, LIP, e); roll.turn += (x - start.x - far) / R; far = x - start.x;
+      const e = .25 * t + .75 * t * t, x = mix(start.x, EX, e); roll.x = x; roll.y = mix(start.y, LIP, e); guy.y = FEET + .62 * (roll.y - start.y); roll.turn += (x - start.x - far) / R; far = x - start.x;
       it.x = x - STAND; it.step = Math.min(e, .3) * 5 * Math.PI; if (e > .3) { it.walking = false; it.step = 0; } // From here on his heels are in the floor.
     }, even);
     // Gone. His arms have not heard yet.
     hold(-1, null); hold(1, null); want.strain = 0; want.lean = 0; roll.v = 60; roll.y = EDGE; look(.6, .6);
     along = dt => { roll.v += 1700 * dt; roll.y += roll.v * dt; roll.turn += 7 * dt; if (roll.y > V.bottom + 3 * R) { roll.shown = false; along = null; } };
-    await wait(400); look(0, 0); await wait(150); it.blink = 1; await wait(150);
+    await wait(340); look(0, 0); await wait(140); it.blink = 1; await wait(130);
 
     // It has landed in the pieces.
-    sound.thud(); band.shake = 3.4; tween(90, t => { band.tight = t; }); guy.hop(it.x, FEET, { high: .13 * size, ms: 210, soft: 4 }).catch(() => {}); look(.3, 1); await wait(230);
-    guy.pose('peer', { face: 1 }); look(.9, 1); await wait(360);
-    guy.pose('idle', { face: -1 }); look(-.9, .2); await wait(180); look(0, 0); await wait(260);
+    sound.thud(); band.shake = 3.4; tween(90, t => { band.tight = t; }); guy.hop(it.x, it.y, { high: .13 * size, ms: 210, soft: 4 }).catch(() => {}); look(.3, 1); await wait(230);
+    guy.pose('peer', { face: 1 }); look(.9, 1); await wait(300);
+    guy.pose('idle', { face: -1 }); look(-.9, .2); await wait(180); look(0, 0); await wait(230);
     // He wants it back. One small tug.
-    const AT = .15, near = () => onTape(AT); await guy.walkTo(near().x - .52 * size, { speed: size * 5 }); guy.pose('idle', { face: 1 }); look(.6, 0); band.shake = 0; hold(1, near, 11); await wait(150);
+    const AT = .07, near = () => onTape(AT); const y0 = it.y; tween(300, t => { guy.y = mix(y0, FEET, t); }); await guy.walkTo(near().x - .78 * size, { speed: size * 5 }); guy.pose('idle', { face: 1 }); look(.6, 0); band.shake = 0; hold(1, near, 11); await wait(150);
     const pull = { x: 0, y: 0 }, rest = near(); hold(1, () => ({ x: rest.x + pull.x, y: rest.y + pull.y }), 99); band.hand = hand.r.spot; want.strain = .6;
     await tween(150, t => { pull.x = -.1 * size * t; pull.y = .1 * size * t; hem.dip = 6 * t; want.lean = -.07 * t; });
     sound.click(); want.strain = 0; await wait(100); look(.35, -1); await wait(190);
@@ -328,14 +336,14 @@ export async function play(stage) {
     for (const strip of tape) if (!strip.onScreen) strip.show();
     const order = [...strips].sort((a, b) => a.y - b.y);
     const landings = order.map(async (strip, i) => {
-      await wait(1 + i * 50); band.left = 1 - (i + 1) / order.length; const { style } = strip.element, y = HEAD + LONG * clamp(band.left, .05, 1);
+      await wait(1 + i * 38); band.left = 1 - (i + 1) / order.length; const { style } = strip.element, y = HEAD + LONG * clamp(band.left, .05, 1);
       const fly = t => { const e = 1 - t; style.translate = `${(EX - strip.x) * e}px ${(y - strip.y) * e}px`; style.scale = String(1 + .25 * e); };
       fly(0); strip.show(); await tween(170, fly); style.translate = style.scale = ''; sound.stick();
     });
     await Promise.all(landings); band.way = 'gone';
 
     // Nothing. And then something.
-    await wait(640);
+    await wait(560);
     const most = V.right - 120 - .55 * size, B = it.x, left = Math.max(V.left + .7 * size, B - 1.25 * size), right = Math.min(most, Math.max(flap.x + .9 * size, B + 1.9 * size));
     bump.on = true; bump.x = B; await tween(380, t => { bump.high = t; }); await wait(100);
     const stroll = async (to, pace = 3) => {
@@ -344,7 +352,7 @@ export async function play(stage) {
     };
     await stroll(left, 3.4); await wait(230); await stroll(right, 4);
     sound.muffled(); tween(260, t => { bump.squash = Math.sin(Math.PI * t) * (1 - t * .4); }); await tween(200, t => { bump.x = right - Math.sin(Math.PI * .5 * t) * .14 * size; }, even);
-    await wait(520);
+    await wait(470);
     await stroll(flap.x, 3.6); await wait(100);
     for (let i = 0; i < 2; i++) { sound.muffled(); await tween(180, t => { bump.press = Math.sin(Math.PI * t); }, even); await wait(40); }
 
@@ -354,14 +362,13 @@ export async function play(stage) {
     const edge = () => ({ x: flapEdge(holdY) + 3 * K, y: holdY }); hold(-1, edge, 99); grip = edge; piece.element.style.zIndex = '1'; sound.scrape();
     tween(200, t => { bump.high = 1 - t; }).then(() => { bump.on = false; }, () => {});
     await tween(350, t => { flap.open = t; }, t => 1 - (1 - t) ** 2.4); await wait(60);
-    tween(330, t => { look2.curl = .22 + .78 * (1 - Math.cos(t * 9) * (1 - t) ** 2); }, even); await wait(160);
-    look(0, -1); await wait(420); await tween(330, t => { look(-.15 * t, mix(-1, .9, t)); }); await wait(60); look(0, 0); await wait(230); await guy.blink(); await wait(60);
-    guy.say('there.', { keep: true }).catch(() => {}); await wait(860); guy.hush();
+    tween(420, t => { look2.curl = .22 + .78 * (1 - Math.cos(t * 9) * (1 - t) ** 2); }, even); await wait(90); look(0, -1); await wait(600); await tween(330, t => { look(-.15 * t, mix(-1, .9, t)); }); await wait(60); look(0, 0); await wait(230); await guy.blink(); await wait(60);
+    guy.say('there.', { keep: true }).catch(() => {}); await wait(780); guy.hush();
     // Back in.
     look(.1, .5); hold(-1, edge, 99); want.low = flap.low + 1.1; await wait(110);
     await tween(300, t => { flap.open = 1 - t; if (t > .6) grip = null; }, t => t * t);
     sound.knock(); flap.open = 0; seen = false; guy.visible = false; nudges.clear(); piece.element.style.zIndex = ''; for (const piece of pieces) piece.rest();
-    await wait(30); stage.shake(2); stage.showFloor(); await wait(500);
+    await wait(30); closet.remove(); back.canvas.remove(); stage.shake(2); stage.showFloor(); await wait(380);
   } catch (error) { if (!signal.aborted) throw trouble ?? error; }
   finally { stop(); guy.stop(); sound.end(!signal.aborted); back.canvas.remove(); front.canvas.remove(); closet.remove(); }
 }
