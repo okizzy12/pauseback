@@ -131,3 +131,20 @@ code { font: inherit; overflow-wrap: anywhere }
 @media (max-width: 360px) {
   body[data-page] header .brand span, footer .brand span { position: absolute; clip-path: inset(50%) }
 }
+
+/* The form for problems and ideas. */
+.form { display: grid; gap: .55rem; margin-top: 1.6rem }
+.form > label { margin-top: 1rem; font-weight: 680 }
+.form p { margin-top: 0 }
+.form textarea, .form input[type="email"] { width: 100%; padding: .8rem 1rem; border: 1.5px solid var(--rule); border-radius: 14px; color: var(--text); background: var(--wash); font: inherit; resize: vertical }
+.kinds { display: flex; gap: .4rem; margin: 0; padding: 0; border: 0 }
+.kinds span { display: block; padding: .55rem 1.2rem; border: 1.5px solid var(--rule); border-radius: 99px; font-weight: 660; line-height: 1.3; cursor: pointer }
+.kinds input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.kinds input:checked + span { border-color: var(--blue); color: #fff; background: var(--blue) }
+.kinds input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px }
+.form .button, #sent .button { justify-self: start; color: #fff; background: var(--blue); box-shadow: none }
+.form .button:hover, #sent .button:hover { background: #083ad0 }
+.form .button:disabled { opacity: .6; cursor: default }
+.form-error { min-height: 1.5em; font-weight: 640 }
+.form .trap { position: absolute; left: -9999px }
+#sent h2:focus { outline: none }

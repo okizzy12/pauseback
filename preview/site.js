@@ -1,4 +1,4 @@
-import { BRAND } from './brand.js?v=c0c0d626';
+import { BRAND } from './brand.js?v=1e18c48d';
 
 for (const element of document.querySelectorAll('[data-brand]')) element.textContent = BRAND.displayName;
 document.title = document.body.dataset.page
@@ -50,13 +50,11 @@ function setupDownloads(note) {
     });
   }
 
-  // Consume the extension's download request once, including across reloads.
-  const requested = platforms.find(platform => platform.hash === location.hash);
-  if (requested) {
-    history.replaceState(history.state, '', location.pathname + location.search);
-    const link = document.getElementById(requested.id + '-download');
-    if (link.href) link.click();
-    else document.getElementById('companion').scrollIntoView();
+  // Sent here by the extension: show the right button. Pressing it is up to them.
+  const wanted = platforms.find(platform => platform.hash === location.hash);
+  if (wanted) {
+    document.getElementById('companion').scrollIntoView();
+    if (wanted.url) note.textContent = `Press Download for ${wanted.id === 'mac' ? 'Mac' : 'Windows'}. Version ${BRAND.version}`;
   }
 }
 const releaseNote = document.getElementById('release-note');

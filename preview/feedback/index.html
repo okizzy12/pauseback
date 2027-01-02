@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pauseback · Feedback</title>
+  <link rel="icon" href="../icons/256.png">
+  <link rel="stylesheet" href="../site.css?v=1e18c48d">
+  <script type="module" src="../site.js?v=1e18c48d"></script>
+  <script type="module" src="feedback.js?v=1e18c48d"></script>
+</head>
+<body data-page="Feedback">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="../"><img width="42" height="42" src="../icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Main">
+      <a href="../#companion">Companion app</a>
+      <a href="../support/">Support</a>
+    </nav>
+    <button class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+    </button>
+  </header>
+
+  <main id="main" class="article">
+    <h1>Report a problem or suggest an idea</h1>
+    <form id="feedback" class="form" novalidate>
+      <fieldset class="kinds">
+        <legend class="sr-only">What is it?</legend>
+        <label><input type="radio" name="kind" value="problem" checked><span>A problem</span></label>
+        <label><input type="radio" name="kind" value="idea"><span>An idea</span></label>
+      </fieldset>
+      <label for="message" id="message-label">What went wrong?</label>
+      <textarea id="message" name="message" rows="7" maxlength="4000" required aria-describedby="message-help form-error"></textarea>
+      <p id="message-help" class="small"></p>
+      <label for="contact">Your email, if you’d like a reply</label>
+      <input id="contact" name="contact" type="email" maxlength="200" autocomplete="email" placeholder="Optional">
+      <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <p id="along" class="small" hidden></p>
+      <p id="form-error" class="form-error" role="alert"></p>
+      <button class="button" type="submit">Send</button>
+      <p class="small">Only we can read this. <a href="../privacy/">Privacy policy</a></p>
+    </form>
+    <div id="sent" hidden>
+      <h2 tabindex="-1">Got it, thank you.</h2>
+      <p id="sent-detail"></p>
+      <p><button id="another" class="button" type="button">Send another</button></p>
+    </div>
+    <noscript><p>This form needs JavaScript.</p></noscript>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="../"><img width="32" height="32" src="../icons/256.png" alt=""><span data-brand>Pauseback</span></a>
+    <nav aria-label="Footer"><a href="../privacy/">Privacy</a><a href="../support/">Support</a><a href="../uninstall/">Uninstall</a></nav>
+  </footer>
+</body>
+</html>

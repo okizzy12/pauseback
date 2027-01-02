@@ -3,7 +3,7 @@
 // functions: change the import, and whatever wrote into it.l and it.r (see ARMS).
 // little-guy-2.html shows everything he can do.
 //
-//   import { littleGuy, sheet, loop } from '../little-guy-2.js?v=c0c0d626';
+//   import { littleGuy, sheet, loop } from '../little-guy-2.js?v=1e18c48d';
 //   const view = sheet(stage.layer, { left: 0, top: 0, width: 600, height: 400 });
 //   const guy = littleGuy({ size: 60, x: 100, y: 300, signal: stage.signal });
 //   loop(dt => { guy.step(dt); view.clear(); guy.draw(view.pen); }, stage.signal);
