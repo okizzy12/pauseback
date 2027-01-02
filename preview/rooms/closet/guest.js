@@ -25,7 +25,8 @@ export function visit(stage, api) {
   // Its own clock, so that it stands still while nobody can see it, and then goes on.
   const waits = new Set(); let away = false, acting = true;
   const arm = w => { w.at = performance.now(); w.id = setTimeout(() => { waits.delete(w); if (!gone) w.done(); }, w.left); };
-  const hang = () => floor - 5 - crate.high - GRIP * size - 2; // How far down the cord hangs: just within reach from the box.
+  const round = () => size * .135; // The ring: as big as its hand can hold.
+  const hang = () => floor + 3 - crate.high - GRIP * size - round(); // How far down the cord hangs: just within reach from the box.
   const at = () => cord.x - BESIDE * size; // Where it stands to pull the cord: beside it.
   const wait = ms => new Promise(done => { const w = { left: ms, done }; waits.add(w); if (!away) arm(w); });
   function hold(on) {
@@ -96,11 +97,11 @@ export function visit(stage, api) {
   }
   // Where the ring is: along the cord, which swings from the top or from the hem.
   const top = () => (curtain.at > 0 ? curtain.at * floor - 4 : -8);
-  function ring() { const long = cord.drop + 10; cord.hx = cord.x + Math.sin(cord.swing) * long; cord.hy = top() + Math.cos(cord.swing) * long; }
+  function ring() { const long = cord.drop + round(); cord.hx = cord.x + Math.sin(cord.swing) * long; cord.hy = top() + Math.cos(cord.swing) * long; }
   function rope() {
     const long = cord.drop, ex = cord.x + Math.sin(cord.swing) * long, ey = top() + Math.cos(cord.swing) * long;
     for (const [w, s] of [[5, '#070d2a90'], [3, '#aab6d4'], [1, '#eef2fb']]) { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); c.moveTo(cord.x, top()); c.lineTo(ex, ey); c.stroke(); }
-    c.lineWidth = 5; c.strokeStyle = '#dfe7f7'; c.beginPath(); c.arc(cord.hx, cord.hy, 10, 0, TURN); c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#7f8cb0'; c.beginPath(); c.arc(cord.hx, cord.hy, 7.6, 0, TURN); c.stroke();
+    const r = round(); c.lineWidth = r / 2; c.strokeStyle = '#dfe7f7'; c.beginPath(); c.arc(cord.hx, cord.hy, r, 0, TURN); c.stroke(); c.lineWidth = r * .15; c.strokeStyle = '#7f8cb0'; c.beginPath(); c.arc(cord.hx, cord.hy, r * .76, 0, TURN); c.stroke();
   }
   // Its hand, closed round the ring.
   function fist() { c.fillStyle = BLUE; c.strokeStyle = EDGE; c.lineWidth = 1; c.beginPath(); c.arc(cord.hx, cord.hy, 9 * PAPER * size, 0, TURN); c.fill(); c.stroke(); }
@@ -152,7 +153,7 @@ export function visit(stage, api) {
     if (it.jump) { const j = it.jump; j.t += dt * 1000 / j.ms; const t = Math.min(1, j.t); it.x = mix(j.x0, j.x1, t); it.y = mix(j.y0, j.y1, t) - Math.sin(Math.PI * t) * j.high; it.turn = (j.x1 - j.x0) / 900 * Math.cos(Math.PI * t); if (t === 1) { it.jump = null; it.turn = 0; it.sv += j.soft ?? 7; if (j.soft !== 0) sound.step(); j.done(); } }
     cord.v += (-20 * cord.swing - 1.4 * cord.v) * dt; cord.swing += cord.v * dt;
     // In its hand, the ring is where its hand is.
-    if (it.grip) { const x = it.x + (100 - it.r[0]) * PAPER * size, long = it.y - (230 - it.r[1]) * PAPER * size * (1 - it.squash * .3) - top(); cord.swing = Math.atan2(x - cord.x, long); cord.v = 0; cord.drop = Math.hypot(x - cord.x, long) - 10; }
+    if (it.grip) { const x = it.x + (100 - it.r[0]) * PAPER * size, long = it.y - (230 - it.r[1]) * PAPER * size * (1 - it.squash * .3) - top(); cord.swing = Math.atan2(x - cord.x, long); cord.v = 0; cord.drop = Math.hypot(x - cord.x, long) - round(); }
     if (curtain.falling) {
       curtain.v += 5.6 * dt; curtain.at = Math.min(1, curtain.at + curtain.v * dt);
       cord.drop = Math.min(cord.drop, Math.max(0, floor - 30 - top()));
