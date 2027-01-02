@@ -193,7 +193,7 @@ said = { deep, large }; place(); if (deep) { corner.rage = power; corner.bob = p
     // It waits for you to go.
     quiet(); sound.breath(); await wait(2500);
     await shout('...', { hold: 1100 }); quiet(); await wait(350);
-    await shout('FINE.', { power: .5, hold: 400, large: true });
+    await shout('FINE.', { power: .5, hold: 90, large: true });
     await shout('I’LL KICK YOU OUT MYSELF!', { power: 1, hold: 250 });
     quiet(); await wait(700);
     // Here it comes.
