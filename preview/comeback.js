@@ -4,7 +4,7 @@
 // ONE NUMBER, rise, is how far the curtain has shot up. The page hangs on the same tape, so
 // it is also how far the page has come up. Hand, tape, hem and page are all worked out in
 // step(), from the same numbers, so that whatever touches, touches.
-import { littleGuy, loop } from './little-guy.js?v=04f03fb1';
+import { littleGuy, loop } from './little-guy.js?v=924e4179';
 
 const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = t => t * t * (3 - 2 * t), even = t => t, PAPER = 1.5 / 221;

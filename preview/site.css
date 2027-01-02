@@ -148,3 +148,6 @@ code { font: inherit; overflow-wrap: anywhere }
 .form-error { min-height: 1.5em; font-weight: 640 }
 .form .trap { position: absolute; left: -9999px }
 #sent h2:focus { outline: none }
+
+footer { flex-wrap: wrap }
+footer .rights { flex-basis: 100%; margin-top: .9rem; font-size: .88rem; opacity: .72 }

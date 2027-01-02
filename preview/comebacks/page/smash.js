@@ -2,10 +2,10 @@
 // around it. Every return trip from the demo it lands harder and they grow,
 // and the last one breaks through to what is behind.
 // Without this script, or with reduced motion, the section is simply there.
-import { openBackroom, closeBackroom } from './backroom.js?v=04f03fb1';
-import { carve, GROWING } from './cracks.js?v=04f03fb1';
-import { fracture } from './fracture.js?v=04f03fb1';
-import { scars, stickTape } from './tape.js?v=04f03fb1';
+import { openBackroom, closeBackroom } from './backroom.js?v=924e4179';
+import { carve, GROWING } from './cracks.js?v=924e4179';
+import { fracture } from './fracture.js?v=924e4179';
+import { scars, stickTape } from './tape.js?v=924e4179';
 
 const LAST = 4;
 // Trying out both: ?fall=down drops the pieces down the page.

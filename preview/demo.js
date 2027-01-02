@@ -127,14 +127,11 @@ function edit(start, length, mode = score.mode) {
   schedule();
 }
 
-// A note pointing at the bar, there until this visitor first moves the video.
-const DRAGGED = 'pauseback-demo-dragged';
+// A note pointing at the bar, there on every visit until the video is first moved.
 let dragged = false;
-try { dragged = localStorage.getItem(DRAGGED) === '1'; } catch { /* Show it. */ }
 function dismissNudge() {
   if (dragged) return;
   dragged = true;
-  try { localStorage.setItem(DRAGGED, '1'); } catch { /* It shows again next time. */ }
   nudge.classList.add('gone');
   setTimeout(() => { nudge.hidden = true; }, reduced ? 0 : 420);
 }

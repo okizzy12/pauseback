@@ -326,3 +326,6 @@ main { overflow-x: clip }
   .modes input:not(:checked) + span { color: LinkText }
   .modes input:checked + span { text-decoration: underline }
 }
+
+/* The spring under the page, for whoever keeps pulling after the end. */
+.page-spring { position: fixed; z-index: 1; left: 50%; bottom: -6px; width: 150px; margin-left: -75px; pointer-events: none }

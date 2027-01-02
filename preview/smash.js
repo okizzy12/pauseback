@@ -2,13 +2,11 @@
 // around it. Every return trip from the demo it lands harder and they grow,
 // and the last one breaks through to what is behind.
 // Without this script, or with reduced motion, the section is simply there.
-import { carve, GROWING } from './cracks.js?v=04f03fb1';
-import { fracture } from './fracture.js?v=04f03fb1';
-import { scars, stickTape } from './tape.js?v=04f03fb1';
+import { carve, GROWING } from './cracks.js?v=924e4179';
+import { fracture } from './fracture.js?v=924e4179';
+import { scars, stickTape } from './tape.js?v=924e4179';
 
 const LAST = 4;
-// Trying out both: ?fall=down drops the pieces down the page.
-const DOWN = new URLSearchParams(location.search).get('fall') === 'down';
 const section = document.querySelector('.how');
 const slab = section.querySelector('.slab');
 const heading = slab.querySelector('h2');
@@ -24,10 +22,10 @@ const finished = animation => animation.finished.catch(() => {});
 
 // What is behind it. Fetched once the cracks start, and ready long before it breaks.
 let closet = null;
-const fetchCloset = () => (closet ??= import('./closet/room.js?v=04f03fb1').catch(() => (closet = null)));
+const fetchCloset = () => (closet ??= import('./closet/room.js?v=924e4179').catch(() => (closet = null)));
 // Who puts it back together: he who lives in there.
 let comeback = null;
-const fetchComeback = () => (comeback ??= import('./comeback.js?v=04f03fb1').catch(() => (comeback = null)));
+const fetchComeback = () => (comeback ??= import('./comeback.js?v=924e4179').catch(() => (comeback = null)));
 // Ends the comeback that is playing right now, if any.
 let skip = null;
 
@@ -77,7 +75,6 @@ function makePlan() {
   const reading = [...slab.querySelectorAll('.steps h3, .steps p, .facts')].map(footprint);
   const { slabs, cracks } = fracture(width, height, bodies, [title, ...reading], unit, 8);
 
-  const far = Math.hypot(Math.max(title.x, width - title.x), Math.max(title.y, height - title.y));
   const pieces = slabs.map(outline => {
     const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]);
     const box = { left: Math.max(0, Math.floor(Math.min(...xs))), top: Math.max(0, Math.floor(Math.min(...ys))) };
@@ -87,7 +84,7 @@ function makePlan() {
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  plan = { width, height, unit, ratio, title, popups, reading: [title, ...reading], far, cracks, pieces, still: [] };
+  plan = { width, height, unit, ratio, title, popups, reading: [title, ...reading], cracks, pieces, still: [] };
   plan.scars = scars(plan);
 }
 
@@ -164,11 +161,6 @@ function tick(time) {
 function run() {
   if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
 }
-function crack(amount) {
-  blows = [{ ...plan.title, at: performance.now() }, ...plan.popups.map(box => ({ ...box, at: Infinity }))];
-  damage = amount;
-  run();
-}
 // Dust is pushed out from under whatever landed, all the way round.
 function puffOut(box, count, force) {
   const around = 4 * (box.rx + box.ry);
@@ -214,14 +206,25 @@ async function drop(element, size, time) {
 }
 
 
+// One visit, one blow to the floor, whether the title or the popups land first.
+let counted = false;
+function count() {
+  if (counted) return;
+  counted = true;
+  hits++;
+  if (hits > 1) fetchCloset();
+  blows = [plan.title, ...plan.popups].map(box => ({ ...box, at: Infinity }));
+  damage = hits;
+  run();
+}
 async function slam() {
   if (busy || broken) return;
   busy = true;
   armed = false;
-  hits++;
-  if (hits > 1) fetchCloset();
+  count();
   await drop(heading, [0, 2.2, 3, 3.6, 4][hits] * (innerWidth < 680 ? .75 : 1), 560);
-  crack(hits);
+  if (blows[0]) blows[0].at = performance.now();
+  run();
   puffOut(plan.title, 14 + hits * 6, 150 + hits * 45);
   shake(2 + hits);
   busy = false;
@@ -230,18 +233,24 @@ async function slam() {
 let queue = Promise.resolve();
 // The popups are up in the air, waiting to be scrolled to.
 let armedSteps = false;
+// Coming up from below, the popups are reached before the title.
+let fromBelow = false;
+let dropping = false;
 // The outer two come down together and the middle one after them.
 function dropSteps() {
   // On a phone the row swipes sideways. Hold it still at its start meanwhile.
   row.scrollLeft = 0;
   row.classList.add('falling');
+  dropping = true;
+  if (fromBelow) count();
   dropTogether([steps[0], steps[2]]);
   dropTogether([steps[1]]);
+  queue = queue.then(() => { dropping = false; });
 }
 function dropTogether(group) {
   queue = queue.then(async () => {
-    // Never before the heading has landed.
-    while ((busy || (armed && heading.classList.contains('waiting'))) && !broken) await wait(30);
+    // On the way down, never before the heading has landed.
+    while ((busy || (!fromBelow && armed && heading.classList.contains('waiting'))) && !broken) await wait(30);
     if (broken || !armedSteps) return;
     const down = Promise.all(group.map(dropStep));
     await wait(330);
@@ -280,13 +289,14 @@ function settleAll() {
 }
 
 // Cut the section up into the pieces that can be seen right now, each with its way
-// down. `small` is a phone, where the pieces burst apart more before they sink.
+// down: they come loose, tip over and drop out of sight below. He has to get them back
+// up from there later.
 // With `all`, every piece is made and none of them moves yet.
 function cutUp(all = false) {
-  const { far, height, width, ratio, title } = plan;
+  const { height, width, ratio, title } = plan;
   const small = width < 680, top = -section.getBoundingClientRect().top;
-  // Everything heads for one vanishing point.
-  const middle = small ? { x: width / 2, y: top + innerHeight / 2 } : title, reach = small ? innerHeight * .6 : far;
+  // Where the dust comes from.
+  const middle = small ? { x: width / 2, y: top + innerHeight / 2 } : title;
   const shards = document.createElement('div');
   shards.className = 'shards';
   shards.setAttribute('aria-hidden', 'true');
@@ -318,25 +328,17 @@ function cutUp(all = false) {
     shard.append(copy, marks);
     shards.append(shard);
     cut.push(piece);
-    const cx = piece.left + piece.width / 2 - middle.x, cy = piece.top + piece.height / 2 - middle.y;
-    const away = Math.min(1, Math.hypot(cx, cy) / reach);
-    if (DOWN) {
-      // Lower pieces lose their hold first, and the ones above follow them.
-      const drop = height - piece.top + 120, hold = 420 * (1 - (piece.top + piece.height) / height) + 170 * Math.abs(noise(i, 6));
-      moves.push([shard, [
-        { transform: 'none', easing: 'cubic-bezier(.3, .6, .6, 1)' },
-        { transform: `translate(${noise(i, 3) * 5}px, ${4 + 5 * Math.abs(noise(i, 1))}px) rotate(${noise(i, 2) * 2.2}deg)`, offset: .2, easing: 'cubic-bezier(.55, 0, .9, .5)' },
-        { transform: `translate(${noise(i, 3) * 70}px, ${drop}px) rotate(${noise(i, 4) * 46}deg)` }
-      ], { duration: 950 + .45 * drop, delay: Math.max(0, hold), fill: 'both' }]);
-      continue;
+    // The lower ones lose their hold first, and the ones above follow them. Each is
+    // knocked towards us a little, and gravity does the rest.
+    const bottom = all ? height : Math.min(height, top + innerHeight), drop = bottom - piece.top + 160;
+    const hold = (small ? 300 : 380) * Math.min(1, Math.max(0, (bottom - piece.top - piece.height) / innerHeight)) + 170 * Math.abs(noise(i, 6));
+    const lean = noise(i, 2) * (small ? 7 : 3.5), turn = lean + noise(i, 4) * (small ? 75 : 48), aside = noise(i, 3) * (small ? 60 : 90), time = 620 + 21 * Math.sqrt(drop);
+    const knock = .17, frames = [{ transform: 'none', offset: 0 }];
+    for (let n = 0; n <= 12; n++) {
+      const t = n / 12, far = t * t;
+      frames.push({ transform: `translate(${(aside * t).toFixed(1)}px, ${(5 + (drop - 5) * far).toFixed(1)}px) rotate(${(lean + (turn - lean) * t).toFixed(2)}deg) scale(${(1.012 + .05 * t).toFixed(3)})`, offset: knock + (1 - knock) * t });
     }
-    const apart = small ? .13 : .015, lift = small ? 1.04 + .16 * Math.abs(noise(i, 1)) : 1.01 + .03 * Math.abs(noise(i, 1));
-    moves.push([shard, [
-      { transform: 'none', opacity: 1, easing: 'cubic-bezier(.3, .6, .6, 1)' },
-      { transform: `translate(${cx * apart}px, ${cy * apart}px) scale(${lift}) rotate(${noise(i, 2) * (small ? 13 : 2.5)}deg)`, opacity: 1, offset: small ? .26 : .14, easing: 'cubic-bezier(.5, 0, .9, .5)' },
-      { opacity: 1, offset: .74 },
-      { transform: `translate(${-cx * .8}px, ${-cy * .8}px) scale(.09) rotate(${noise(i, 4) * (small ? 210 : 130)}deg)`, opacity: 0 }
-    ], { duration: 1250 + 350 * Math.abs(noise(i, 5)), delay: (small ? 260 : 420) * away, fill: 'both' }]);
+    moves.push([shard, frames, { duration: time, delay: hold, fill: 'both' }]);
   }
   if (all) return { shards, middle, parts: moves.map(([element, frames], i) => ({ element, piece: cut[i], sunk: frames.at(-1).transform })) };
   section.append(shards);
@@ -574,32 +576,45 @@ function start() {
   }
   new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting && armed && hits < LAST) slam();
-    else if (entry.boundingClientRect.bottom < 0) {
+    else if (entry.boundingClientRect.bottom < 0 && !fromBelow) {
       // Jumped straight past: put everything in its place, without the show.
       armed = false;
       heading.classList.remove('waiting');
     }
   }, { rootMargin: '0px 0px -16% 0px', threshold: .6 }).observe(heading);
   const arrivals = new IntersectionObserver(([entry]) => {
-    if (!armedSteps || (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0)) return;
+    if (!armedSteps || dropping) return;
+    // From below they wait until about half of them can be seen.
+    if (entry.isIntersecting ? entry.intersectionRatio < (fromBelow ? .45 : .15) : fromBelow || entry.boundingClientRect.bottom >= 0) return;
     arrivals.unobserve(row);
     if (entry.isIntersecting) return dropSteps();
     for (const element of row.querySelectorAll('.waiting')) element.classList.remove('waiting');
     for (const blow of blows.slice(1)) blow.at = -1e9;
     armedSteps = false;
     showFacts();
-  }, { rootMargin: '0px 0px -12% 0px', threshold: .15 });
-  // Back at the demo with the heading out of sight below: lift it up again. The
-  // area reaches far up, so that a quick jump from further down counts too.
-  new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting || entry.boundingClientRect.top < innerHeight || busy || broken || taped || calm.matches) return;
+  }, { rootMargin: '0px 0px -12% 0px', threshold: [.15, .45] });
+  // Out of sight, above or below: lift everything up again for the next time it is reached.
+  let later = 0;
+  function away() {
+    clearTimeout(later);
+    if (broken || taped || calm.matches) return;
+    const below = row.getBoundingClientRect().bottom <= 0;
+    if (!below && heading.getBoundingClientRect().top < innerHeight) return;
+    // Still landing from the last time. A moment, then.
+    if (busy || dropping) { later = setTimeout(away, 250); return; }
+    if (armed && armedSteps && fromBelow === below) return;
     armed = armedSteps = true;
+    counted = false;
+    fromBelow = below;
     heading.classList.add('waiting');
     row.scrollLeft = 0;
     for (const step of steps) step.querySelector('.shot').classList.add('waiting');
     arrivals.unobserve(row);
     arrivals.observe(row);
-  }, { rootMargin: '100000px 0px 0px 0px' }).observe(heading);
+  }
+  // The areas reach far out, so that a quick jump from further away counts too.
+  new IntersectionObserver(away, { rootMargin: '100000px 0px 0px 0px' }).observe(heading);
+  new IntersectionObserver(away, { rootMargin: '0px 0px 100000px 0px' }).observe(row);
   arrivals.observe(row);
   new ResizeObserver(() => {
     if (!outgrown()) return;
