@@ -29,7 +29,7 @@
 <h2>Poses</h2>
 <div id="poses"></div>
 <script type="module">
-import { littleGuy, sheet, loop, POSES } from './little-guy-2.js?v=d48a614f';
+import { littleGuy, sheet, loop, POSES } from './little-guy-2.js?v=04f03fb1';
 const $ = id => document.getElementById(id);
 let dots = false, size = 74, scene = {};
 const press = (id, change) => $(id).addEventListener('click', event => { const on = event.currentTarget.getAttribute('aria-pressed') !== 'true'; event.currentTarget.setAttribute('aria-pressed', String(on)); change(on); });

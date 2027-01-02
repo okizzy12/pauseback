@@ -1,4 +1,4 @@
-import { BRAND } from './brand.js?v=d48a614f';
+import { BRAND } from './brand.js?v=04f03fb1';
 
 for (const element of document.querySelectorAll('[data-brand]')) element.textContent = BRAND.displayName;
 document.title = document.body.dataset.page
@@ -29,6 +29,13 @@ if (store && enableLink(store, BRAND.release.storeUrl)) {
   store.querySelector('span').textContent = 'Add to Chrome';
 }
 
+// The extension opens the site once, right after it was installed.
+if (store && location.hash === '#installed') {
+  store.href = '#how-heading';
+  store.removeAttribute('aria-disabled');
+  store.querySelector('span').textContent = 'It’s installed. See how to use it';
+}
+
 function setupDownloads(note) {
   const platforms = [
     { hash: '#macos', id: 'mac', url: BRAND.release.macosUrl },
@@ -37,7 +44,7 @@ function setupDownloads(note) {
   for (const platform of platforms) {
     const link = document.getElementById(platform.id + '-download');
     if (!enableLink(link, platform.url)) continue;
-    note.textContent = `Version ${BRAND.version}`;
+    note.textContent = `Version ${BRAND.companionVersion}`;
     link.addEventListener('click', () => {
       for (const other of platforms) {
         const steps = document.getElementById(other.id + '-steps');
@@ -54,7 +61,7 @@ function setupDownloads(note) {
   const wanted = platforms.find(platform => platform.hash === location.hash);
   if (wanted) {
     document.getElementById('companion').scrollIntoView();
-    if (wanted.url) note.textContent = `Press Download for ${wanted.id === 'mac' ? 'Mac' : 'Windows'}. Version ${BRAND.version}`;
+    if (wanted.url) note.textContent = `Press Download for ${wanted.id === 'mac' ? 'Mac' : 'Windows'}. Version ${BRAND.companionVersion}`;
   }
 }
 const releaseNote = document.getElementById('release-note');

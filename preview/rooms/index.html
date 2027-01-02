@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Behind the page: eleven versions</title>
 <link rel="icon" href="../icons/256.png">
-<link rel="stylesheet" href="../site.css?v=d48a614f">
-<link rel="stylesheet" href="../closet/room.css?v=d48a614f">
-<link rel="stylesheet" href="backstage/room.css?v=d48a614f">
-<link rel="stylesheet" href="floors/room.css?v=d48a614f">
-<link rel="stylesheet" href="switches/room.css?v=d48a614f">
-<link rel="stylesheet" href="horn/room.css?v=d48a614f">
-<link rel="stylesheet" href="vacuum/room.css?v=d48a614f">
-<link rel="stylesheet" href="shadows/room.css?v=d48a614f">
-<link rel="stylesheet" href="plug/room.css?v=d48a614f">
-<link rel="stylesheet" href="volume/room.css?v=d48a614f">
-<link rel="stylesheet" href="leak/room.css?v=d48a614f">
-<link rel="stylesheet" href="rain/room.css?v=d48a614f">
-<link rel="stylesheet" href="windows/room.css?v=d48a614f">
+<link rel="stylesheet" href="../site.css?v=04f03fb1">
+<link rel="stylesheet" href="../closet/room.css?v=04f03fb1">
+<link rel="stylesheet" href="backstage/room.css?v=04f03fb1">
+<link rel="stylesheet" href="floors/room.css?v=04f03fb1">
+<link rel="stylesheet" href="switches/room.css?v=04f03fb1">
+<link rel="stylesheet" href="horn/room.css?v=04f03fb1">
+<link rel="stylesheet" href="vacuum/room.css?v=04f03fb1">
+<link rel="stylesheet" href="shadows/room.css?v=04f03fb1">
+<link rel="stylesheet" href="plug/room.css?v=04f03fb1">
+<link rel="stylesheet" href="volume/room.css?v=04f03fb1">
+<link rel="stylesheet" href="leak/room.css?v=04f03fb1">
+<link rel="stylesheet" href="rain/room.css?v=04f03fb1">
+<link rel="stylesheet" href="windows/room.css?v=04f03fb1">
 <style>
   .pick { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .8rem 4%; }
   .pick button { padding: .5rem 1rem; border: 1px solid var(--rule); border-radius: 99px; font-weight: 640; line-height: 1.3; }
@@ -69,7 +69,7 @@ async function show(next) {
   name = next;
   for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.room === name));
   history.replaceState(null, '', '#' + name);
-  const module = await (name === 'closet' ? import('../closet/room.js?v=d48a614f') : import(`./${name}/room.js`));
+  const module = await (name === 'closet' ? import('../closet/room.js?v=04f03fb1') : import(`./${name}/room.js`));
   if (name !== next) return;
   current = module;
   back.hidden = true;

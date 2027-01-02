@@ -3,7 +3,7 @@
 //
 // ONE NUMBER, s, is how far the page has come up. It is also how much longer the cord has
 // become on his side: cord() works out s from where the box is, so the two cannot differ.
-import { littleGuy, loop, POSES } from '../little-guy-2.js?v=d48a614f';
+import { littleGuy, loop, POSES } from '../little-guy-2.js?v=04f03fb1';
 
 const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PACE = 1.1; // How fast the whole thing goes.

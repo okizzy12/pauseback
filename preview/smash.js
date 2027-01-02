@@ -2,9 +2,9 @@
 // around it. Every return trip from the demo it lands harder and they grow,
 // and the last one breaks through to what is behind.
 // Without this script, or with reduced motion, the section is simply there.
-import { carve, GROWING } from './cracks.js?v=d48a614f';
-import { fracture } from './fracture.js?v=d48a614f';
-import { scars, stickTape } from './tape.js?v=d48a614f';
+import { carve, GROWING } from './cracks.js?v=04f03fb1';
+import { fracture } from './fracture.js?v=04f03fb1';
+import { scars, stickTape } from './tape.js?v=04f03fb1';
 
 const LAST = 4;
 // Trying out both: ?fall=down drops the pieces down the page.
@@ -24,10 +24,10 @@ const finished = animation => animation.finished.catch(() => {});
 
 // What is behind it. Fetched once the cracks start, and ready long before it breaks.
 let closet = null;
-const fetchCloset = () => (closet ??= import('./closet/room.js?v=d48a614f').catch(() => (closet = null)));
+const fetchCloset = () => (closet ??= import('./closet/room.js?v=04f03fb1').catch(() => (closet = null)));
 // Who puts it back together: he who lives in there.
 let comeback = null;
-const fetchComeback = () => (comeback ??= import('./comeback.js?v=d48a614f').catch(() => (comeback = null)));
+const fetchComeback = () => (comeback ??= import('./comeback.js?v=04f03fb1').catch(() => (comeback = null)));
 // Ends the comeback that is playing right now, if any.
 let skip = null;
 
