@@ -3,14 +3,17 @@
 // the piece himself. He is not nearly big enough.
 //
 // One loop runs everything: tweens, then him, then what he touches, then the drawing.
-import { littleGuy, sheet, loop } from '../little-guy.js?v=874a6b40';
+import { littleGuy, sheet, loop, POSES } from '../little-guy-2.js?v=64621295';
 
 const RAD = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = t => t * t * (3 - 2 * t), fast = t => 1 - (1 - t) ** 3, falling = t => t * t;
-// His left arm in poses he does not know by name; the right one mirrors it.
-const WIDE = [62, 156, 20, 153, -18, 151], HIGH = [52, 138, 14, 96, 34, 14], OWN = [44, 164, 26, 182, 30, 150];
-// Both hands flat against something beside him: the near arm, and the far one across him.
-const NEAR = [60, 158, 36, 156, 8, 150], FAR = [76, 162, 130, 176, 191, 173];
+// What he does with his arms besides what he knows by name: as wide as they go, as high as
+// they go without covering his eyes, and held out, to show how big a piece is.
+POSES.wide = { arms: [[20, 153], [20, 153]], quick: 15 };
+POSES.tall = { arms: [[37, 114], [37, 114]], quick: 15 };
+POSES.own = { arms: [[26, 150], [26, 150]], quick: 15 };
+// Sitting on the edge of the board, with his hands on it beside him.
+POSES.sit = { arms: [[34, 190], [34, 190]], quick: 22 };
 
 const make = (name, parent, tag = 'div') => { const e = document.createElement(tag); if (name) e.className = name; parent.append(e); return e; };
 const put = (e, left, top, width, height) => Object.assign(e.style, { left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' });
@@ -132,19 +135,29 @@ export async function play(stage) {
   const guy = littleGuy({ size, x: start, y: F, signal, shadow: 0, within: () => room, sound: { step: sounds.step } }), { it, want } = guy;
   const top = Math.max(V.top, F - 3.6 * size), view = sheet(layer, { left: V.left, top, width: V.width, height: V.bottom - top });
   const tweens = new Set(), K = 1.5 / 221 * size;
-  let reach = null, stretch = 0, leanOn = null, sunk = 0, seat = null;
+  let stretch = 0, leanOn = null, sunk = 0, seat = null, hold = 0, planted = null, lying = false; // hold: how firmly his hands are on the edge of the board. planted: where, if they stay put there.
   // f gets 0 to 1. The promise is one of his, so it also ends when he is told to stop.
   const tween = (ms, f, ease = smooth) => { if (!signal.aborted) tweens.add({ t: 0, long: ms / 1000, f, ease }); return guy.wait(ms); };
   const wait = guy.wait;
 
   function tick(dt) {
     for (const t of tweens) { t.t = Math.min(t.long, t.t + dt); const e = t.t > t.long - 1e-4 ? 1 : t.t / t.long; if (e === 1) tweens.delete(t); t.f(t.ease(e)); }
-    const l = [...it.l], r = [...it.r];
     guy.step(dt);
-    if (reach) { const [a, b] = reach.length === 2 ? reach : [reach, reach], k = 1 - Math.exp(-dt * 15); for (let i = 0; i < 6; i++) { it.l[i] = mix(l[i], a[i], k); it.r[i] = mix(r[i], b[i], k); } }
     if (stretch) { it.squash = mix(it.squash, -stretch, 1 - Math.exp(-dt * 16)); it.sv = 0; }
     if (leanOn) touch();
     if (seat !== null) { it.y = F + seat + sunk; guy.edge = null; }
+    if (hold) for (const d of [-1, 1]) grip(d);
+    if (lying) { it.y += F - lowest(); if (hold) for (const d of [-1, 1]) grip(d); }
+    // His fingers are on the edge for as long as his arms get there, and never dwindle to threads.
+    if (guy.edge !== null) it.fingers = [-1, 1].every(d => guy.spot(100 + d * 16, 158).y - F < 64 * K) ? 1 : 0;
+  }
+  // His hand on the edge of the board, so far out that his arm stays nearly straight: near him it would have to fold.
+  // Once his shoulders are behind the board, the peek pose does it.
+  function grip(d) {
+    if (planted && planted[d] === null) return;
+    const from = guy.spot(100 + d * 16, 158), y = F + sunk, far = Math.sqrt(Math.max(0, (62 * K) ** 2 - (y - from.y) ** 2));
+    if (guy.edge !== null && from.y > y) return;
+    guy.grasp(d, { x: planted ? clamp(planted[d], from.x - far, from.x + far) : from.x + d * Math.min(50 * K, far), y }, hold);
   }
   // Under all of him, also when he lies down.
   function shadow(c) {
@@ -153,11 +166,11 @@ export async function play(stage) {
   }
   // The lowest spot of him, whichever way up he is: shoes, headphones or hands.
   function lowest() {
-    const h = guy.hands(), bend = a => [.125 * 84 + .375 * (a[0] + a[2]) + .125 * a[4], .125 * 158 + .375 * (a[1] + a[3]) + .125 * a[5], 8], [lx, ly, lr] = bend(it.l), [rx, ry, rr] = bend(it.r);
-    const spots = [[85.5, 218, 12], [114.5, 218, 12], [34, 90, 15], [34, 114, 15], [166, 90, 15], [166, 114, 15], [lx, ly, lr], [200 - rx, ry, rr]].map(([x, y, r]) => guy.spot(x, y).y + r * K);
-    return Math.max(...spots, h.left.y + h.radius, h.right.y + h.radius);
+    const h = guy.hands(), spots = [[85.5, 218, 12], [114.5, 218, 12], [34, 90, 15], [34, 114, 15], [166, 90, 15], [166, 114, 15]].map(([x, y, r]) => guy.spot(x, y).y + r * K);
+    const low = (hand, d) => hand.y + h.radius * (planted && planted[d] === null ? 1 : 1 - hold); // A hand that holds the edge is on it, not above it.
+    return Math.max(...spots, low(h.left, -1), low(h.right, 1));
   }
-  // His hands stay flat against the edge of the last piece, wherever it and he lean. A hand is
+  // His hand stays flat against the edge of the last piece, wherever it and he lean. A hand is
   // round: it meets whatever sticks out the most along its height, not only what is level with its middle.
   const edge = shape => (y, r) => {
     let most; for (let i = -6; i <= 6; i++) { const x = crossings(shape, y + i / 6 * r); if (!x.length) continue; const at = (leanSide < 0 ? -x[0] : x.at(-1)) + r * Math.sqrt(1 - (i / 6) ** 2); if (most === undefined || at > most) most = at; }
@@ -166,7 +179,7 @@ export async function play(stage) {
   let leanSide = -1;
   const handAt = (y, r) => edge(missing.outline.map(([a, b]) => lost.at(a, b)))(y, r);
   function touch() {
-    const h = guy.hands(), hand = leanSide < 0 ? (h.right.x > h.left.x ? h.right : h.left) : (h.left.x < h.right.x ? h.left : h.right), to = handAt(hand.y, h.radius);
+    const { grip: hand, radius } = guy.hands(), to = handAt(hand.y, radius);
     if (to !== undefined) it.x += (to - hand.x) * leanOn;
   }
 
@@ -177,11 +190,12 @@ export async function play(stage) {
     view.clear(); shadow(view.pen); guy.draw(view.pen);
   }, signal);
 
-  // Down behind the board, feet first.
+  // Down behind the board, feet first. He stays low: standing up he would not reach the edge.
   async function down(ms) {
-    guy.pose('crouch'); reach = null; await wait(ms * .3);
-    guy.edge = F; guy.pose('peek'); want.low = 0;
+    guy.pose('crouch'); await tween(Math.max(110, ms * .3), e => { hold = e; });
+    guy.edge = F; guy.pose('peek'); want.low = 1;
     await tween(ms, e => { it.y = F + e * 1.95 * size; }, t => t * t * (1.9 - .9 * t));
+    hold = want.low = 0;
   }
   // Out from behind it again, on his stomach: hands, eyes, a heave, and over he flops.
   // `to` is where he ends up standing, `way` the side his head goes to.
@@ -191,16 +205,18 @@ export async function play(stage) {
     await tween(260 * quick, e => { it.y = F + mix(1.72, .78, e) * size; }, fast); await wait(130 * quick);
     want.strain = 1; want.ly = -.5; sounds.breath();
     await tween(200 * quick, e => { it.y = F + mix(.78, .62, e) * size; });
-    guy.pose('up'); reach = HIGH; want.lid = .3;
+    // His hands stay where they are on the edge, and he heaves himself over them.
+    const hands = guy.hands(); planted = { [-1]: hands.left.x, 1: hands.right.x }; want.lid = .3;
     await tween(330 * quick, e => {
-      const a = way * tilt * e; it.lean = want.lean = a; it.x = x0 - far * Math.sin(a);
+      hold = clamp(e * 8); const a = way * tilt * e; it.lean = want.lean = a; it.x = x0 - far * Math.sin(a);
       it.y = mix(F + .62 * size, it.y + F - lowest(), smooth(clamp(e * 1.15)));
+      // All of him is over it: the hand behind him lets go. If he stays down it goes to his hip: along his side it would look like a third leg. He lies on the other one.
+      if (e * 1.15 >= 1 && guy.edge !== null) { guy.edge = null; guy.ground = F; planted[-way] = null; guy.pose(flat ? 'hips' : 'idle'); want.lean = a; }
     }, t => t * t * (2.4 - 1.4 * t));
-    guy.edge = null; guy.ground = F; want.strain = 0; want.ly = 0; sounds.thud(.3); it.sv += 2;
-    const lie = () => { it.y += F - lowest(); };
-    await tween(flat, lie, t => t);
-    guy.pose('idle'); reach = null; want.lid = 1; await tween(300 * quick, e => { it.lean = want.lean = way * tilt * (1 - e); it.x = to; lie(); });
-    it.y = F; it.lean = want.lean = 0; it.sv += 2.5;
+    want.strain = 0; want.ly = 0; sounds.thud(.3); it.sv += 2;
+    lying = true; await wait(flat);
+    want.lid = 1; await tween(300 * quick, e => { hold = clamp(1.6 - e * 2.4); it.lean = want.lean = way * tilt * (1 - e); it.x = to; });
+    lying = false; planted = null; hold = 0; it.y = F; it.lean = want.lean = 0; it.sv += 2.5;
   }
 
   async function story() {
@@ -234,16 +250,16 @@ export async function play(stage) {
 
     // He could be a piece.
     guy.pose('idle'); guy.look(0, 0); await guy.walkTo(X, { speed: size * 3.4, face: -1, look: false });
-    reach = WIDE; want.low = .45; want.lx = 0; want.ly = -.6; await wait(700);
+    guy.pose('wide'); want.low = .45; want.lx = 0; want.ly = -.6; await wait(700);
     want.ly = 0; await wait(330);
     want.ly = -1; await wait(140);
-    reach = HIGH; want.low = 0; stretch = .36; await wait(330);
-    want.lx = -1; want.ly = 0; await wait(150); want.lx = 1; await wait(160);
-    reach = WIDE; want.low = .45; stretch = 0; want.lx = 0; await wait(380);
+    guy.pose('tall'); stretch = .36; await wait(330);
+    want.lx = -.6; want.ly = 0; await wait(150); want.lx = .6; await wait(160);
+    guy.pose('wide'); want.low = .45; stretch = 0; want.lx = 0; await wait(380);
     want.lid = 0; await wait(190); want.lid = 1; await wait(170);
 
     // No. So it is all the way down again.
-    reach = null; guy.pose('idle'); want.low = 0; want.cross = 1; want.ly = .7; it.sv += 3; await wait(90);
+    guy.pose('idle'); want.cross = 1; want.ly = .7; it.sv += 3; await wait(90);
     await guy.say('fine.', { hold: -320 });
     want.ly = 0; await down(220);
 
@@ -262,8 +278,8 @@ export async function play(stage) {
     }
     await up(spot, spot + side * 1.6 * size < limit ? side : -side, { flat: 0, quick: .5, tilt: .8 });
 
-    // His back against it.
-    guy.pose('push', { face: -side }); reach = side > 0 ? [NEAR, FAR] : [FAR, NEAR]; want.lean = -side * .08; want.cross = .6; guy.look(side * .8, 0);
+    // All of him against it.
+    guy.pose('push', { face: -side }); want.lean = -side * .08; want.cross = .6; guy.look(side * .8, 0);
     const x = it.x; leanOn = .0001; await tween(130, e => { leanOn = e; }, t => t * t); leanOn = 1;
     want.strain = 1; want.lean = -side * .2; await wait(90);
     sounds.scrape(); want.lean = -side * .46; want.lid = .3; await wait(220); // His feet slide.
@@ -271,16 +287,16 @@ export async function play(stage) {
     const was = { ...lost };
     await tween(180, e => { for (const key of ['dx', 'dy', 'a']) lost[key] = mix(was[key], 0, e); lost.k = mix(1.02, 1, e); }, falling);
     lost.rest(); stage.shake(3); sounds.thud(.9); want.strain = 0; want.lid = 1; want.lean = -side * .12; it.sv += 2; await wait(110);
-    leanOn = reach = null;
+    leanOn = null;
 
     // So that is how big a piece is.
-    guy.pose('idle'); want.cross = 0; want.lean = 0; guy.look(-side, -.5); await wait(290); // Longer than the shake: a title first drawn while it shakes stays blurred.
+    guy.pose('idle'); want.cross = 0; guy.look(-side, -.5); await wait(290); // Longer than the shake: a title first drawn while it shakes stays blurred.
     backdrop.remove(); shade.remove(); stage.showFloor();
-    reach = OWN; want.cross = .5; guy.look(-.7, .9); await wait(220); guy.look(.7, .9); await wait(200);
+    guy.pose('own'); want.cross = .5; guy.look(-.7, .9); await wait(220); guy.look(.7, .9); await wait(200);
 
     // He sits down, and that is that.
-    reach = null; guy.pose('crouch'); want.low = 0; want.cross = .25; guy.look(0, 0); seat = 0;
-    await tween(170, e => { seat = .27 * size * e; }, falling); it.sv += 2.5; await wait(70);
+    guy.pose('sit'); want.cross = .25; guy.look(0, 0); seat = 0;
+    await tween(170, e => { seat = .27 * size * e; hold = clamp(e * 2 - 1); }, falling); it.sv += 2.5; await wait(70);
     await tween(620, e => { sunk = e * (p.sill + 1.9 * size); }, t => t * t * (1.6 - .6 * t));
   }
   try { await story(); } catch (error) { if (!signal.aborted) throw error; } finally { stop(); sounds.close(); }
@@ -291,7 +307,7 @@ async function still({ layer, tape, signal, showFloor }, { V, F, sill, size, X }
   showFloor(); for (const strip of tape) strip.show();
   const { board, room } = scenery({ layer, under: layer }, { V, F, sill }); room.remove();
   const guy = littleGuy({ size, x: X, y: F, signal }), top = Math.max(V.top, F - 2.5 * size), view = sheet(layer, { left: V.left, top, width: V.width, height: V.bottom - top });
-  guy.it.l = [...WIDE]; guy.it.r = [...WIDE]; guy.draw(view.pen);
+  guy.pose('wide'); guy.step(.5); guy.step(.5); guy.draw(view.pen);
   await new Promise(done => { const timer = setTimeout(done, 1800); signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true }); });
   view.remove(); board.remove();
 }

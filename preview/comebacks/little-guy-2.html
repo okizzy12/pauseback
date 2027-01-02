@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The little guy with short arms: poses and actions</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --back: #2c3550; --card: #3b4666; --ink: #eef2fb; --soft: #b9c4e0; --line: #55628a }
+  :root[data-light] { color-scheme: light; --back: #eef2fb; --card: #fff; --ink: #14256a; --soft: #52618a; --line: #cfd9f1 }
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 1.5rem 4% 4rem; color: var(--ink); background: var(--back); font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+  h1 { margin: 0 0 .2rem; font-size: 1.5rem } h2 { margin: 2rem 0 .6rem; font-size: 1.1rem } p { margin: 0; color: var(--soft) }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 }
+  button { padding: .4rem .9rem; border: 1px solid var(--line); border-radius: 99px; color: inherit; background: var(--card); font: inherit; cursor: pointer }
+  button[aria-pressed=true] { color: #fff; background: #2f5fd0; border-color: #2f5fd0 }
+  #stage { position: relative; height: 420px; overflow: hidden; border-radius: 14px; background: var(--card) }
+  #poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .7rem }
+  figure { margin: 0; border-radius: 14px; background: var(--card); overflow: hidden } figure div { position: relative; height: 250px } figcaption { padding: .3rem 0 .6rem; text-align: center; font-weight: 600 }
+</style>
+</head>
+<body>
+<h1>The little guy, with short arms</h1>
+<p>Drawn by little-guy-2.js. Red dots: where hands() says his hands are. “touch” puts both hands on the ring, as near as they get; the ring follows the pointer, and is green when a hand is on it.</p>
+<div class="bar"><button id="dots" aria-pressed="false">Show hands</button><button id="light" aria-pressed="false">Light page</button><button id="small" aria-pressed="false">100 px tall</button></div>
+<h2>Actions</h2>
+<div id="stage"></div>
+<div class="bar" id="actions"></div>
+<h2>Poses</h2>
+<div id="poses"></div>
+<script type="module">
+import { littleGuy, sheet, loop, POSES } from './little-guy-2.js?v=64621295';
+const $ = id => document.getElementById(id);
+let dots = false, size = 74, scene = {};
+const press = (id, change) => $(id).addEventListener('click', event => { const on = event.currentTarget.getAttribute('aria-pressed') !== 'true'; event.currentTarget.setAttribute('aria-pressed', String(on)); change(on); });
+press('dots', on => { dots = on; });
+press('light', on => document.documentElement.toggleAttribute('data-light', on));
+press('small', on => { size = on ? 100 / 1.5 : 74; for (const p of poses) p.guy.size = on ? size : 110; reset(); });
+function mark(pen, guy) { if (!dots) return; const h = guy.hands(); for (const p of [h.left, h.right]) { pen.fillStyle = '#e02040'; pen.beginPath(); pen.arc(p.x, p.y, 2.5, 0, 7); pen.fill(); } }
+function slab(pen, x, y, w, h, angle = 0) { pen.save(); pen.translate(x, y); pen.rotate(angle); pen.fillStyle = '#fff'; pen.strokeStyle = '#9fb0da'; pen.lineWidth = 1.5; pen.beginPath(); pen.roundRect(-w / 2, -h, w, h, 4); pen.fill(); pen.stroke(); pen.restore(); }
+const ledge = (pen, x0, y, x1, h) => { pen.fillStyle = '#8c9cc4'; pen.fillRect(x0, y, x1 - x0, h); pen.fillStyle = '#a9b7da'; pen.fillRect(x0, y, x1 - x0, 6); };
+// What he has to do with in each pose, always placed by his hands.
+function prop(pen, guy, when) {
+  const h = guy.hands(), s = guy.size, p = guy.it.pose, f = guy.it.face;
+  if (when === 'before' && (p === 'drag' || p === 'push')) { const d = p === 'drag' ? -f : f, side = d > 0 ? Math.max(h.left.x, h.right.x) + h.radius : Math.min(h.left.x, h.right.x) - h.radius; slab(pen, side + d * s * .3, guy.y + 1, s * .6, s * .7); }
+  if (when === 'after' && p === 'hold') { slab(pen, h.middle.x, h.middle.y, s * .8, s * .34, h.angle); guy.drawHands(pen); }
+  if (when === 'after' && (p === 'carry' || p === 'lift')) slab(pen, h.top.x, h.top.y, s * 1.5, s * .3, h.angle);
+  if (when === 'after' && scene.cord !== guy && (p === 'reach' || p === 'pull')) cord(pen, guy, h.grip.x, guy.y - s * 2, h.grip, true);
+}
+// A cord that hangs from x, top with a ring at its end, and his fist round that.
+function cord(pen, guy, x, top, end, held) {
+  const r = guy.size * .135; pen.lineCap = 'round'; for (const [w, colour] of [[4, '#6f80ad'], [2, '#eef2fb']]) { pen.lineWidth = w; pen.strokeStyle = colour; pen.beginPath(); pen.moveTo(x, top); pen.lineTo(end.x, end.y - r); pen.stroke(); }
+  for (const [w, colour] of [[r / 2 + 2, '#6f80ad'], [r / 2, '#dfe7f7']]) { pen.lineWidth = w; pen.strokeStyle = colour; pen.beginPath(); pen.arc(end.x, end.y, r, 0, 7); pen.stroke(); }
+  if (held) guy.drawFist(pen);
+}
+
+/* Poses. */
+const poses = Object.keys(POSES).flatMap(name => [1, -1].filter(face => face > 0 || ['point', 'reach', 'pull', 'drag', 'push'].includes(name)).map(face => {
+  const figure = document.createElement('figure'), box = document.createElement('div'), label = document.createElement('figcaption'); label.textContent = name + (face < 0 ? ', to the left' : ''); figure.append(box, label); $('poses').append(figure);
+  const wide = box.clientWidth, view = sheet(box, { width: wide, height: 250 }), guy = littleGuy({ size: 110, x: wide / 2 - (name === 'push' ? 30 : name === 'drag' ? -25 : 0) * face, y: 232 });
+  guy.pose(name, { face }); if (name === 'peek') guy.peekOver(190); if (name === 'peer') guy.look(.8, 1); if (name === 'lift') guy.look(0, -1); if (name === 'reach') guy.look(.6 * face, -1);
+  return { name, view, guy, box };
+}));
+// Only the ones on screen are drawn.
+const seen = new Set(), watch = new IntersectionObserver(all => { for (const e of all) { const p = poses.find(p => p.box === e.target); e.isIntersecting ? seen.add(p) : seen.delete(p); } }); for (const p of poses) watch.observe(p.box);
+loop(dt => { for (const { guy, view, name } of seen) { guy.step(dt); if (Math.random() < dt / 4) guy.blink(); view.clear(); const { pen } = view; if (name === 'peek') ledge(pen, 0, 190, 999, 60); prop(pen, guy, 'before'); guy.draw(pen); prop(pen, guy, 'after'); mark(pen, guy); } });
+
+/* Actions. */
+const FLOOR = 360; let guy, orders, view;
+function reset() {
+  orders?.abort(); orders = new AbortController(); view ??= sheet($('stage'), { width: $('stage').clientWidth, height: 420 }); scene = {};
+  const wide = view.canvas.clientWidth; guy = littleGuy({ size, x: wide * .3, y: FLOOR, signal: orders.signal, within: () => ({ left: 0, right: wide, top: 0 }) });
+  window.guy = guy; // For trying things out in the console.
+}
+const far = () => (guy.x < view.canvas.clientWidth / 2 ? .75 : .25) * view.canvas.clientWidth;
+const ACTIONS = {
+  walkTo: async () => { await guy.walkTo(far()); await guy.look(); },
+  'carry and walk': async () => { await guy.pose('carry'); await guy.walkTo(far()); await guy.look(); },
+  hop: () => guy.hop(), 'hop aside': () => guy.hop(guy.x + guy.size, FLOOR, { high: guy.size * .5 }),
+  look: async () => { for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) { await guy.look(x, y); await guy.wait(250); } },
+  blink: () => guy.blink(2), stamp: async () => { guy.want.cross = 1; guy.want.lid = .86; await guy.pose('hips'); await guy.stamp(2); }, huff: () => guy.huff(2),
+  'haul (drag)': () => guy.haul(far()), 'haul (push)': () => guy.haul(far(), { pose: 'push' }),
+  ...Object.fromEntries([1, -1].map(face => ['reach and pull, ' + (face > 0 ? 'right' : 'left'), async () => {
+    const x = view.canvas.clientWidth / 2, at = guy.standBeside(x, face), high = guy.handsIn('reach', { x: at, face }).grip.y; scene.cord = guy; scene.hang = { x, y: high };
+    await guy.walkTo(at, { face }); guy.look(.6 * face, -1); await guy.wait(250); await guy.pose('reach', { face }); await guy.wait(150); scene.grip = true;
+    await guy.pose('pull'); await guy.wait(200); await guy.pose('reach'); await guy.look(); await guy.wait(300); await guy.blink(); guy.look(.6 * face, -.4); guy.want.cross = 1; await guy.pose('pull'); await guy.wait(400); scene.grip = false; await guy.pose('hips'); guy.look();
+  }])),
+  touch: () => { scene.touch ??= { x: guy.x + guy.size * .5, y: FLOOR - guy.size * .8 }; },
+  climb: async () => { const x = scene.box = guy.x + guy.size * 1.3; await guy.climb(x, FLOOR - guy.size * .62, { tries: 1 }); await guy.look(); },
+  climbOver: async () => { scene.ledge = true; guy.edge = null; await guy.climbOver(FLOOR, { tries: 1 }); await guy.huff(); },
+  climbDown: async () => { scene.ledge = true; await guy.climbDown(FLOOR); },
+  peekOver: async () => { scene.ledge = true; await guy.peekOver(FLOOR); await guy.wait(300); await guy.blink(); await guy.look(1, 0); await guy.wait(400); await guy.look(-1, 0); },
+  'crouch and peer': async () => { guy.look(.8, 1); await guy.pose('peer'); await guy.wait(700); await guy.look(); await guy.blink(); },
+  say: async () => { await guy.say('no.'); await guy.wait(300); await guy.say('there.'); }, stop: () => guy.stop()
+};
+for (const [name, run] of Object.entries(ACTIONS)) { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', () => { if (name !== 'stop') reset(); Promise.resolve(run()).catch(error => { if (error.name !== 'AbortError') throw error; }); }); $('actions').append(b); }
+reset();
+$('stage').addEventListener('pointermove', event => { if (!scene.touch) return; const box = $('stage').getBoundingClientRect(); scene.touch = { x: event.clientX - box.left, y: event.clientY - box.top }; });
+loop(dt => {
+  guy.step(dt); if (scene.touch) { scene.grow = Math.min(1, (scene.grow ?? 0) + dt * 5); scene.there = [-1, 1].map(d => guy.grasp(d, scene.touch, scene.grow)).some(Boolean); }
+  view.clear(); const { pen } = view, wide = view.canvas.clientWidth; ledge(pen, 0, FLOOR, wide, 60);
+  if (scene.box) { pen.fillStyle = '#6f80ad'; pen.fillRect(scene.box - guy.size / 2, FLOOR - guy.size * .62, guy.size, guy.size * .62); }
+  prop(pen, guy, 'before'); guy.draw(pen); prop(pen, guy, 'after');
+  if (scene.hang) { const grip = guy.hands().grip; if (scene.grip) scene.hang.y = grip.y; else scene.hang.y += (guy.handsIn('reach').grip.y - scene.hang.y) * Math.min(1, dt * 9); cord(pen, guy, scene.hang.x, 0, scene.grip ? grip : scene.hang, scene.grip); }
+  if (scene.touch) { pen.lineWidth = 3; pen.strokeStyle = scene.there ? '#2fbf71' : '#e0a020'; pen.beginPath(); pen.arc(scene.touch.x, scene.touch.y, 7, 0, 7); pen.stroke(); }
+  mark(pen, guy);
+});
+addEventListener('resize', () => { view?.move(0, 0, $('stage').clientWidth, 420); for (const p of poses) p.view.move(0, 0, p.box.clientWidth, 250); });
+</script>
+</body>
+</html>
