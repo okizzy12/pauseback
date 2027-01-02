@@ -1,7 +1,7 @@
 // What stands in front of the closet: a wall that is barely holding together and
 // a door for staff only. Try the door and the wall comes down around it. The door
 // is left standing by itself, for a while.
-import { dice, ragged, trace, peel, bricks, laths, crack, damp, trickle, mould, speck, wearWood, mix } from './worn.js?v=d22a7721';
+import { dice, ragged, trace, peel, bricks, laths, crack, damp, trickle, mould, speck, wearWood, mix } from './worn.js?v=f244ff78';
 const SILENCE = 2700; // How long the door stands there.
 
 function sheet(w, h, scale) { const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale); const g = c.getContext('2d'); g.scale(scale, scale); return [c, g]; }

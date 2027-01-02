@@ -7,7 +7,7 @@
 // `bodies` and runs outwards along the net, further after every landing, until
 // it meets another one. Heavier things crack the floor further. In the end it
 // breaks along exactly these lines.
-import { breakUp, randomizer } from './pieces.js?v=d22a7721';
+import { breakUp, randomizer } from './pieces.js?v=f244ff78';
 
 // How far cracks run from something as heavy as a popup, after each landing.
 const REACH = [15, 125, 340, 1500];

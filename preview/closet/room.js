@@ -1,11 +1,11 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
-import { wearRoom, wearWood } from './worn.js?v=d22a7721';
-import { putUp } from './front.js?v=d22a7721';
-import { visit } from './guest.js?v=d22a7721';
-import { solid, STEPS } from './solid.js?v=d22a7721';
-import { world, body, spot, inside, settle, STEP } from './physics.js?v=d22a7721';
-import { THINGS } from './things.js?v=d22a7721';
+import { wearRoom, wearWood } from './worn.js?v=f244ff78';
+import { putUp } from './front.js?v=f244ff78';
+import { visit } from './guest.js?v=f244ff78';
+import { solid, STEPS } from './solid.js?v=f244ff78';
+import { world, body, spot, inside, settle, STEP } from './physics.js?v=f244ff78';
+import { THINGS } from './things.js?v=f244ff78';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
