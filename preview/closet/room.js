@@ -1,11 +1,11 @@
 // Behind the page is a storage closet. The page's own things were dumped in it in
 // a hurry, and the last of them is still coming to rest.
-import { wearRoom, wearWood } from './worn.js?v=f244ff78';
-import { putUp } from './front.js?v=f244ff78';
-import { visit } from './guest.js?v=f244ff78';
-import { solid, STEPS } from './solid.js?v=f244ff78';
-import { world, body, spot, inside, settle, STEP } from './physics.js?v=f244ff78';
-import { THINGS } from './things.js?v=f244ff78';
+import { wearRoom, wearWood } from './worn.js?v=f9cc86ce';
+import { putUp } from './front.js?v=f9cc86ce';
+import { visit } from './guest.js?v=f9cc86ce';
+import { solid, STEPS } from './solid.js?v=f9cc86ce';
+import { world, body, spot, inside, settle, STEP } from './physics.js?v=f9cc86ce';
+import { THINGS } from './things.js?v=f9cc86ce';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -721,8 +721,9 @@ function fall(key) { const t = add(key, mix(X0, X1, .5) + (Math.random() - .5) *
 // The recordings, fetched when the closet opens and played through the same output as
 // every other sound, so that they stop with it.
 const LINES = ['hey', 'how', 'get-out', 'fine', 'kick', 'small-out', 'small-stay', 'small-no', 'small-still', 'small-day', 'small-shout', 'small-button'];
+const VOICES = new URLSearchParams(location.search).get('voices') === '2' ? 'voice-2' : 'voice'; // Two sets to choose from, for now.
 const recordings = new Map();
-function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`voice/${name}.mp3${new URL(import.meta.url).search}`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
+function fetchVoices() { for (const name of LINES) if (!recordings.has(name)) recordings.set(name, fetch(new URL(`${VOICES}/${name}.mp3${new URL(import.meta.url).search}`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); }
 // Starts a line and gives its length in seconds, or 0 if it cannot be played.
 async function voice(name) {
   const data = await recordings.get(name); if (!data || !audio) return 0;

@@ -3,7 +3,7 @@
 // the piece himself. He is not nearly big enough.
 //
 // One loop runs everything: tweens, then him, then what he touches, then the drawing.
-import { littleGuy, sheet, loop } from '../little-guy.js?v=f244ff78';
+import { littleGuy, sheet, loop } from '../little-guy.js?v=f9cc86ce';
 
 const RAD = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = t => t * t * (3 - 2 * t), fast = t => 1 - (1 - t) ** 3, falling = t => t * t;
