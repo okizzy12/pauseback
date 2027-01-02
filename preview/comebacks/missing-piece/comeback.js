@@ -33,7 +33,9 @@ function plan({ view, pieces, tape, unit }) {
   // None is good enough: the nearest and largest.
   const other = openings.sort((a, b) => (b.b - b.a - Math.abs(b.middle - (from + to) / 2)) - (a.b - a.a - Math.abs(a.middle - (from + to) / 2)));
   const missing = (good[0] ?? other[0])?.p ?? pieces.reduce((a, b) => (Math.hypot(a.x - (from + to) / 2, a.y - F) < Math.hypot(b.x - (from + to) / 2, b.y - F) ? a : b));
-  const level = spans(missing.outline, F - 1).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0] ?? [missing.box.left, missing.box.left + missing.box.width];
+  // The middle at his feet, or at his chest if it is too tight down there.
+  const widest = y => spans(missing.outline, y).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0], foot = widest(F - 1);
+  const level = (foot && foot[1] - foot[0] > 2.2 * size ? foot : widest(chest) ?? foot) ?? [missing.box.left, missing.box.left + missing.box.width];
   const X = clamp((level[0] + level[1]) / 2, V.left + 1.9 * size, V.right - 120 - size);
   const onIt = strip => {
     const c = Math.cos(strip.angle * RAD), s = Math.sin(strip.angle * RAD);
@@ -98,13 +100,19 @@ export async function play(stage) {
   const group = (list, strips, px, py, extra = 1) => {
     const copies = make('mp-tapes', layer); copies.style.transformOrigin = `${px}px ${py}px`; layer.insertBefore(copies, board);
     for (const { element, x, y, angle, long, wide } of strips) { const e = make('', copies, 'i'); put(e, x - long / 2, y - wide / 2, long, wide); e.style.rotate = angle + 'deg'; e.style.clipPath = element.style.clipPath; }
+    // White on white, a loose piece would have no edge to push against, so it gets a thin dark one.
+    let edge = null;
+    if (extra !== 1) {
+      const svg = copies.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')); edge = svg.appendChild(document.createElementNS(svg.namespaceURI, 'path'));
+      svg.setAttribute('class', 'mp-edge'); edge.setAttribute('d', list.map(piece => 'M' + piece.outline.map(spot => spot.join()).join('L') + 'Z').join(''));
+    }
     const one = {
       dx: 0, dy: 0, a: 0, k: 1, up: false, done: false,
       // Where a spot on the sheet is now.
       at(x, y) { const c = Math.cos(one.a * RAD) * one.k, s = Math.sin(one.a * RAD) * one.k; return [px + (x - px) * c - (y - py) * s + one.dx, py + (x - px) * s + (y - py) * c + one.dy]; },
       paint() {
         if (one.done) return; copies.style.visibility = one.up ? '' : 'hidden'; if (!one.up) return;
-        const turn = ` rotate(${one.a}deg) scale(${one.k})`; copies.style.transform = `translate(${one.dx}px,${one.dy}px)${turn}`;
+        const turn = ` rotate(${one.a}deg) scale(${one.k})`; copies.style.transform = `translate(${one.dx}px,${one.dy}px)${turn}`; if (edge) edge.style.opacity = clamp(Math.abs(one.a) / 3);
         for (const piece of list) { const [x, y] = one.at(piece.x, piece.y); piece.element.style.opacity = '1'; piece.element.style.transform = `translate(${x - piece.x}px,${y - piece.y}px)${turn}`; }
       },
       rest() { one.done = true; for (const piece of list) { piece.rest(); piece.element.style.willChange = 'auto'; } for (const strip of strips) strip.show(); copies.remove(); }
@@ -147,12 +155,17 @@ export async function play(stage) {
     const spots = [[85.5, 218, 12], [114.5, 218, 12], [34, 90, 15], [34, 114, 15], [166, 90, 15], [166, 114, 15], [lx, ly, lr], [200 - rx, ry, rr]].map(([x, y, r]) => guy.spot(x, y).y + r * K);
     return Math.max(...spots, h.left.y + h.radius, h.right.y + h.radius);
   }
-  // His hands stay flat against the edge of the last piece, wherever it and he lean.
-  const edgeAt = y => { const x = crossings(missing.outline.map(([a, b]) => lost.at(a, b)), y); return leanSide < 0 ? x[0] : x.at(-1); };
+  // His hands stay flat against the edge of the last piece, wherever it and he lean. A hand is
+  // round: it meets whatever sticks out the most along its height, not only what is level with its middle.
+  const edge = shape => (y, r) => {
+    let most; for (let i = -6; i <= 6; i++) { const x = crossings(shape, y + i / 6 * r); if (!x.length) continue; const at = (leanSide < 0 ? -x[0] : x.at(-1)) + r * Math.sqrt(1 - (i / 6) ** 2); if (most === undefined || at > most) most = at; }
+    return most === undefined ? most : most * leanSide;
+  };
   let leanSide = -1;
+  const handAt = (y, r) => edge(missing.outline.map(([a, b]) => lost.at(a, b)))(y, r);
   function touch() {
-    const h = guy.hands(), hand = leanSide < 0 ? (h.right.x > h.left.x ? h.right : h.left) : (h.left.x < h.right.x ? h.left : h.right), to = edgeAt(hand.y);
-    if (to === undefined) return; const off = to - (hand.x - leanSide * h.radius); it.x += leanOn === 1 ? off : off * leanOn;
+    const h = guy.hands(), hand = leanSide < 0 ? (h.right.x > h.left.x ? h.right : h.left) : (h.left.x < h.right.x ? h.left : h.right), to = handAt(hand.y, h.radius);
+    if (to !== undefined) it.x += (to - hand.x) * leanOn;
   }
 
   const stop = loop(all => {
@@ -234,9 +247,12 @@ export async function play(stage) {
 
     // The last piece. It is his own size several times over, and crooked.
     const limit = V.right - 120, room = 1.05 * size, L = spans(missing.outline, F - .5 * size), left = (L[0]?.[0] ?? missing.box.left) - room, right = (L.at(-1)?.[1] ?? missing.box.left + missing.box.width) + room;
-    const fits = [[left, -1], [right, 1]].filter(([x]) => x > V.left + .6 * size && x < limit).sort((a, b) => Math.abs(a[0] - X) - Math.abs(b[0] - X));
+    const crooked = side => Object.assign(lost, { dx: side * 10 * unit, dy: 12 * unit, a: side * -6, k: 1.02 });
+    // The side where the edge is the more upright at the height of his hands: on a slanting one they would slide about.
+    const slant = side => { crooked(leanSide = side); const all = []; for (let i = 2; i <= 9; i++) all.push(handAt(F - i / 10 * size, 8 * K) ?? Infinity); const most = Math.max(...all) - Math.min(...all); return most >= 0 ? most : Infinity; };
+    const fits = [[left, -1], [right, 1]].filter(([x]) => x > V.left + .6 * size && x < limit).map(([x, side]) => [x, side, slant(side) + Math.abs(x - X) * .05]).sort((a, b) => a[2] - b[2]);
     const [spot, side] = fits[0] ?? [clamp(left, V.left + .6 * size, limit), -1]; leanSide = side;
-    Object.assign(lost, { up: true, dx: side * 10 * unit, a: side * -6, k: 1.02, dy: V.bottom - missing.box.top + 30 });
+    Object.assign(crooked(side), { up: true, dy: V.bottom - missing.box.top + 30 });
     const low = 12 * unit, deep = lost.dy;
     for (const [to, ms] of [[low + (deep - low) * .42, 210], [low, 230]]) {
       const was = lost.dy; sounds.scrape(); await tween(ms, e => { lost.dy = mix(was, to, e); }, fast);
@@ -256,14 +272,14 @@ export async function play(stage) {
     leanOn = reach = null;
 
     // So that is how big a piece is.
-    guy.pose('idle'); want.cross = 0; want.lean = 0; guy.look(-side, -.5); await wait(230);
+    guy.pose('idle'); want.cross = 0; want.lean = 0; guy.look(-side, -.5); await wait(290); // Longer than the shake: a title first drawn while it shakes stays blurred.
     backdrop.remove(); shade.remove(); stage.showFloor();
     reach = OWN; want.cross = .5; guy.look(-.7, .9); await wait(220); guy.look(.7, .9); await wait(200);
 
     // He sits down, and that is that.
     reach = null; guy.pose('crouch'); want.low = 0; want.cross = .25; guy.look(0, 0); seat = 0;
     await tween(170, e => { seat = .27 * size * e; }, falling); it.sv += 2.5; await wait(70);
-    await tween(640, e => { sunk = e * (p.sill + 1.9 * size); }, t => t * t * (1.6 - .6 * t));
+    await tween(620, e => { sunk = e * (p.sill + 1.9 * size); }, t => t * t * (1.6 - .6 * t));
   }
   try { await story(); } catch (error) { if (!signal.aborted) throw error; } finally { stop(); sounds.close(); }
 }

@@ -7,7 +7,7 @@ import { littleGuy, loop, POSES } from '../little-guy.js';
 
 const TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PACE = 1.1; // How fast the whole thing goes.
-const smooth = t => t * t * (3 - 2 * t), PAPER = 1.5 / 221, STRETCH = 242 * PAPER, BENT = 212 * PAPER; // Hanging, his hands stay in sight just above his head.
+const smooth = t => t * t * (3 - 2 * t), PAPER = 1.5 / 221, STRETCH = 242 * PAPER, BENT = 222 * PAPER; // Hanging, he pulls his feet up: his arms stay long, and in sight.
 // His headband, for when it is turned away from us.
 const BAND = new Path2D('M40 92C42 50 66 29 100 29C134 29 158 50 160 92');
 // Both palms flat on the wall in front of him.
@@ -64,6 +64,9 @@ export async function play(stage) {
   for (const { element, onScreen, x, y, long, wide } of tape) if (onScreen) {
     const copy = element.cloneNode(); copy.style.cssText = element.style.cssText; copy.style.visibility = 'visible'; copy.style.left = x - long / 2 + 'px'; copy.style.top = y - wide / 2 + 'px'; copies.append(copy);
   }
+  // All the pieces lie still on one sheet, and only that sheet travels. Each one moving by itself
+  // is the same to look at, but far too much for a sharp screen: pieces went missing.
+  const whole = pieces[0].element.parentElement; whole.classList.add('light-whole');
   layer.append(copies, canvas);
 
   /* The page: one cracked sheet, hanging from the cord at P. */
@@ -74,11 +77,10 @@ export async function play(stage) {
   function placePage() {
     if (sheet.home) return;
     const deg = sheet.a * 180 / Math.PI;
-    for (const { element, x, y } of pieces) { const at = turned(x, y); element.style.transform = `translate(${at.x - x}px, ${at.y - y}px) rotate(${deg}deg)`; }
-    copies.style.transformOrigin = `${P}px ${HEAD}px`; copies.style.transform = `translate(0px, ${FAR - sheet.s - sheet.up}px) rotate(${deg}deg)`;
+    for (const { style } of [whole, copies]) { style.transformOrigin = `${P}px ${HEAD}px`; style.transform = `translate(0px, ${FAR - sheet.s - sheet.up}px) rotate(${deg}deg)`; }
   }
-  placePage(); for (const { element } of pieces) element.style.opacity = '1';
-  function settle() { sheet.home = true; sheet.a = sheet.up = 0; for (const piece of pieces) piece.rest(); for (const strip of tape) strip.show(); copies.remove(); }
+  placePage(); for (const piece of pieces) piece.rest();
+  function settle() { sheet.home = true; sheet.a = sheet.up = 0; whole.style.transform = ''; for (const strip of tape) strip.show(); copies.remove(); }
 
   /* His box, and the cord. */
   const HOLD = -.1 * size; // The cord is stuck on the lid a little left of its middle.
@@ -111,7 +113,9 @@ export async function play(stage) {
     arm[4] += ex; arm[5] += ey; arm[2] += ex * .7; arm[3] += ey * .7; arm[0] += ex * .15; arm[1] += ey * .15;
   }
   const hand = { l: null, r: null }; // While set: () => the spot it is on. `w` grows to 1.
-  const hold = (d, spot) => { const side = d < 0 ? 'l' : 'r'; hand[side] = spot && { spot, w: hand[side]?.w ?? 0 }; };
+  const hold = (d, spot) => { const side = d < 0 ? 'l' : 'r'; const was = hand[side]; hand[side] = spot && { spot, w: was?.w ?? 0, t: 1 };
+    if (spot && was) { const from = was.spot(); Object.assign(hand[side], { t: 0, spot: () => { const to = spot(), t = smooth(hand[side]?.t ?? 1); return { x: mix(from.x, to.x, t), y: mix(from.y, to.y, t) }; } }); } // From one spot to the next, without a jump.
+  };
   const R = 8 * K;
 
   /* Time. Everything that moves is worked out in step(), from the same numbers. */
@@ -119,7 +123,9 @@ export async function play(stage) {
   const jobs = new Set(), stopped = () => new DOMException('Stopped', 'AbortError');
   // Calls f with 0 to 1.
   const tween = (ms, f, ease = smooth) => { const p = new Promise((done, fail) => { if (signal.aborted) return fail(stopped()); jobs.add({ t: 0, ms, f, ease, done, fail }); }); p.catch(() => {}); return p; };
-  signal.addEventListener('abort', () => { for (const job of jobs) job.fail(stopped()); jobs.clear(); sound.end(); }, { once: true });
+  let landed, unlanded; const landing = new Promise((done, fail) => { landed = done; unlanded = fail; }); landing.catch(() => {});
+  const giveUp = () => { for (const job of jobs) job.fail(stopped()); jobs.clear(); unlanded(stopped()); guy.stop(); sound.end(); }; // Whatever the story is waiting for now, it stops there.
+  signal.addEventListener('abort', giveUp, { once: true });
 
   function step(dt) {
     clock += dt; guy.step(dt);
@@ -128,7 +134,7 @@ export async function play(stage) {
     if (pushing !== null) { const from = box.x; box.x = it.x + pushing; if (box.x < from) box.x = from; }
     if (hang) { // His feet are where his arms leave them: the ring does not move at all.
       const reach = mix(STRETCH, BENT, hang.in) * size, sway = hang.sway = Math.sin((clock - hang.from) * 3.1) * .028 * hang.in;
-      it.lean = want.lean = sway; it.x = C - Math.sin(sway) * reach; it.y = RING + Math.cos(sway) * reach;
+      it.lean = want.lean = sway; it.low = want.low = .25 * hang.in; it.x = C - Math.sin(sway) * reach; it.y = RING + Math.cos(sway) * reach;
     }
     if (drop) { drop.v += 30 * size * dt; it.y += drop.v * dt; if (it.y >= F) { it.y = F; drop = null; it.sv += 8; sound.land(); } }
     if (fall) fallOn(dt);
@@ -140,7 +146,7 @@ export async function play(stage) {
     }
     if (loose) { loose.v += 5200 * dt; line.gone += loose.v * dt; }
     if (watch) watch();
-    for (const [d, side] of [[-1, 'l'], [1, 'r']]) if (hand[side]) { const h = hand[side]; h.w = Math.min(1, h.w + dt * 9); grasp(d, h.spot(), smooth(h.w)); }
+    for (const [d, side] of [[-1, 'l'], [1, 'r']]) if (hand[side]) { const h = hand[side]; h.w = Math.min(1, h.w + dt * 9); h.t = Math.min(1, h.t + dt * 13); grasp(d, h.spot(), smooth(h.w)); }
     shrug += (shrugTo - shrug) * (1 - Math.exp(-dt * 22)); if (shrug > .01) it.l[1] = it.r[1] = mix(158, 130, shrug);
   }
   // Over the end of the board, and down on the cord.
@@ -162,7 +168,6 @@ export async function play(stage) {
     box.x = C + x - dx; box.y = HOOK + y - dy;
   }
   // The box is down. So is everybody's patience.
-  let landed; const landing = new Promise(done => { landed = done; });
   function land() {
     swing = { t: 0, held: false }; fall = null; sound.thud(); stage.shake(5); it.sv += 3.4;
     stage.dust({ x: V.left + V.width / 2, y: Math.max(HEAD, V.top), rx: V.width * .48, ry: 3 }, 22, 150); landed();
@@ -242,7 +247,10 @@ export async function play(stage) {
     };
     c.stroke = path => { if (path) band(path, near); else proto.stroke.call(c); };
     c.save(); c.translate(it.x, 0); c.scale(slim, 1); c.translate(-it.x, 0);
+    const arms = [it.l, it.r].map(arm => [...arm]), flat = mix(.3, 1, Math.abs(co)); // From the side there is less of his bent arms.
+    for (const arm of [it.l, it.r]) for (const i of [0, 2, 4]) arm[i] = mix(100, arm[i], flat);
     guy.drawBody(c);
+    [it.l, it.r].forEach((arm, i) => arm.splice(0, 6, ...arms[i]));
     c.restore(); delete c.ellipse; delete c.roundRect; delete c.fill; delete c.stroke;
   }
   let floorShown = false;
@@ -255,7 +263,10 @@ export async function play(stage) {
     guy.drawShadow(c); figure(c);
     c.restore(); guy.drawBubble(c);
   }
-  const stop = loop(dt => { for (let left = dt; left > 1e-6;) { const d = Math.min(.02, left); left -= d; step(d * PACE); } draw(); }, signal);
+  let trouble = null; // An error while drawing ends the show, and the page comes back the usual way.
+  const stop = loop(dt => {
+    try { for (let left = dt; left > 1e-6;) { const d = Math.min(.02, left); left -= d; step(d * PACE); } draw(); } catch (error) { trouble = error; stop(); giveUp(); }
+  }, signal);
   const wait = guy.wait, look = (x, y) => { want.lx = x; want.ly = y; };
 
   /* The story. */
@@ -274,11 +285,11 @@ export async function play(stage) {
     await wait(100); want.strain = 1; want.lean = -.05; await wait(230); want.strain = 0; want.lean = 0; await wait(90);
     want.low = .62; want.strain = 1; want.lean = .03; await wait(340); want.low = 0; want.strain = 0; await wait(60);
     // All of his weight. Still nothing.
-    hang = { in: 0, from: clock }; guy.pose('pull'); look(0, -.3); sound.creak(); await tween(230, t => { hang.in = t; }); await wait(260);
+    hang = { in: 0, from: clock }; look(0, -.3); sound.creak(); await tween(230, t => { hang.in = t; }); await wait(260);
     look(0, 0); await tween(740, t => { angle = Math.PI * t; }); await wait(190); await tween(700, t => { angle = Math.PI * (1 + t); }); angle = 0;
     await wait(130); await guy.blink(); await wait(250);
     hold(-1, null); hold(1, null); hang = null; shrugTo = 0; want.lean = 0; drop = { v: 0 }; guy.pose('idle'); await wait(230);
-    want.cross = .5; look(-.95, .35); await wait(230); look(0, -.95); await wait(230); look(-.95, .35); await wait(290);
+    want.cross = .5; look(-.95, .35); await wait(210); look(0, -.95); await wait(210); look(-.95, .35); await wait(250);
     // So it has to be the box.
     await guy.walkTo(box.x - 1.14 * size, { speed: size * 6.4 }); look(.7, .7); guy.pose('push', { face: 1 }); await wait(80);
     for (const d of [-1, 1]) hold(d, () => ({ x: box.x - SIDE - R, y: F - (d < 0 ? .42 : .5) * size })); await wait(90);
@@ -290,7 +301,7 @@ export async function play(stage) {
     await tween(100, t => { grip.y = follow.y - Math.sin(Math.PI * .5 * t) * .2 * size; tail.y = grip.y + R * .6; });
     await tween(80, t => { const to = onLid(); grip.x = mix(follow.x, to.x, t); grip.y = mix(follow.y - .2 * size, to.y - R, t); tail.x = grip.x; tail.y = grip.y + R * .6; }, t => t * t);
     tail.way = 'stuck'; box.patch = true; sound.pat(); look(.8, .5); await wait(60); const flat = grip.y; await tween(110, t => { grip.y = flat - Math.sin(Math.PI * t) * .11 * size; }, t => t); sound.pat(); await wait(50);
-    hold(1, () => ({ x: box.x - SIDE - R, y: F - .5 * size })); look(.5, 1); await wait(50);
+    hold(1, () => ({ x: box.x - SIDE - R, y: F - .5 * size })); look(.5, 1); await wait(80);
     await heave(E - .05 * size, 3.2);
     // It rocks on the end of the board. And stays.
     hold(-1, null); hold(1, null); const near = -.05 * size, tip = a => { box.a = a; box.x = E + near * Math.cos(a); box.y = F + near * Math.sin(a); };
@@ -300,13 +311,13 @@ export async function play(stage) {
     await guy.walkTo(C - .72 * size, { speed: size * 4, look: false });
     const palm = { x: it.x + .5 * size, y: F - .46 * size }, from = palm.x; hold(1, () => palm); await tween(130, t => { palm.x = mix(from, box.x - SIDE - R, t); });
     await tween(70, t => { box.x = E + near + t * .03 * size; palm.x = box.x - SIDE - R; });
-    fall = { t: 0, a: 0, w: 1.8, x: box.x - E, hangs: false, long: 1.02 };
+    fall = { t: 0, a: 0, w: 1.8, x: box.x - E, hangs: false, long: 1.34 };
     sound.step(); wait(140).then(() => { hold(1, null); guy.pose('idle'); }, () => {}); look(.9, .7);
     // Up comes the page. He watches the title, all the way.
     wait(430).then(() => { watch = () => { const at = turned(title.x, title.y), dx = at.x - it.x, dy = Math.min(at.y, V.bottom) - (it.y - 1.15 * size), far = Math.max(size, Math.hypot(dx, dy)); look(dx / far, dy / far); }; }, () => {});
     await landing; await wait(60);
     watch = () => { look(clamp(-sheet.a * 130, -1, 1), -.45); };
-    await wait(390); watch = null; look(0, 0); sound.step();
+    await wait(330); watch = null; look(0, 0); sound.step();
     await tween(190, t => { angle = Math.PI * t; }); angle = Math.PI;
     // Both palms on the page, and the swinging stops because of them.
     guy.pose('palms'); const spots = [-1, 1].map(d => ({ x: it.x + d * .56 * size, y: F - .56 * size }));
@@ -314,13 +325,13 @@ export async function play(stage) {
     swing.held = true; sound.pat(); it.sv += 1; await wait(200); settle();
     await wait(50); stage.showFloor(); floorShown = true; room.remove(); loose = { v: 0 }; sound.slip();
     await wait(300); hold(1, null); POSES.palm = { arms: ['out', 'down'] }; guy.pose('palm', { face: 1 }); await wait(240); hold(-1, null); guy.pose('idle'); await wait(130);
-    await tween(170, t => { angle = Math.PI * (1 + t); }); angle = 0; await wait(200);
+    await tween(170, t => { angle = Math.PI * (1 + t); }); angle = 0; await wait(150);
     // Oh.
     box.shown = false; it.blink = 1; it.sv -= 3; look(.8, .2); await wait(130);
-    await guy.walkTo(E - .4 * size, { speed: size * 4.2 }); guy.pose('peer', { face: 1 }); look(.75, 1); await wait(250);
-    want.cross = 1; guy.say('no.', { keep: true }); await wait(620); guy.hush();
+    await guy.walkTo(E - .4 * size, { speed: size * 4.2 }); guy.pose('peer', { face: 1 }); look(.75, 1); await wait(200);
+    want.cross = 1; guy.say('no.', { keep: true }); await wait(580); guy.hush();
     guy.pose('idle', { face: -1 }); want.lean = -.07; const away = guy.walkTo(it.x - 2.2 * size, { speed: size * 2, look: false }); want.lean = -.07; look(-.6, .9); away.catch(() => {}); await wait(130);
     await tween(310, t => { floorDown = t * (sill + 1.75 * size); }, t => t * t); sound.knock();
-  } catch (error) { if (!signal.aborted) throw error; }
+  } catch (error) { if (!signal.aborted) throw trouble ?? error; }
   finally { stop(); guy.stop(); sound.end(!signal.aborted); canvas.remove(); copies.remove(); room.remove(); }
 }

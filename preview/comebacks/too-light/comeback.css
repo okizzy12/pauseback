@@ -14,3 +14,6 @@
 [data-theme="light"] .light-tapes { --tape: 196 206 226; filter: drop-shadow(0 1px 1.5px #0a2c8a40) }
 .light-tapes i { position: absolute; background: linear-gradient(rgb(var(--tape) / 72%), rgb(var(--tape) / 56%) 2px calc(100% - 2px), rgb(var(--tape) / 72%)) }
 .light-view { position: absolute; pointer-events: none; max-width: none }
+/* All the pieces travel as one sheet, so none of them needs a layer of its own. */
+.shards.light-whole { will-change: transform }
+.shards.light-whole > div, .shards.light-whole h2, .shards.light-whole .shot { will-change: auto }

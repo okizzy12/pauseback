@@ -31,3 +31,7 @@
 /* Each piece holds a copy of the page. Without this, every title and popup in every copy
    gets a layer of its own, and on a sharp screen some of them drop out for a frame. */
 .shards h2, .shards .shot { will-change: auto !important }
+/* The edge of the loose piece. */
+.mp-edge { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible }
+.mp-edge path { fill: none; stroke: #0b1c5c73; stroke-width: 1.5px; stroke-linejoin: round }
+[data-theme="dark"] .mp-edge path { stroke: #01030cb3 }

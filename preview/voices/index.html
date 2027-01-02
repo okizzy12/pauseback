@@ -18,15 +18,14 @@
 <body>
 <h1>Pick the voices</h1>
 <h2>The big scary one</h2>
-<main><section><h3>Giant</h3><p>A huge man roaring from the chest</p><div class="row"><button type="button" data-set="giant-deep"><b>1</b>Deep</button><button type="button" data-set="giant-deepest"><b>2</b>Deepest</button></div></section><section><h3>Bouncer</h3><p>Hoarse, out of patience</p><div class="row"><button type="button" data-set="bouncer-deep"><b>3</b>Deep</button><button type="button" data-set="bouncer-deepest"><b>4</b>Deepest</button></div></section><section><h3>Growler</h3><p>Like rocks grinding</p><div class="row"><button type="button" data-set="growler-deep"><b>5</b>Deep</button><button type="button" data-set="growler-deepest"><b>6</b>Deepest</button></div></section><section><h3>Gangster</h3><p>Rough, British, then icy</p><div class="row"><button type="button" data-set="gangster-deep"><b>7</b>Deep</button><button type="button" data-set="gangster-deepest"><b>8</b>Deepest</button></div></section></main>
+<main><section><h3>Brute</h3><p>Huge and gravelly</p><div class="row"><button type="button" data-set="1" aria-pressed="false"><b>1</b>Play</button></div></section><section><h3>Angry dad</h3><p>Hoarse and worn out</p><div class="row"><button type="button" data-set="2" aria-pressed="false"><b>2</b>Play</button></div></section><section><h3>Older man</h3><p>Low and rough</p><div class="row"><button type="button" data-set="3" aria-pressed="false"><b>3</b>Play</button></div></section><section><h3>Mean guy</h3><p>Cold, then snaps</p><div class="row"><button type="button" data-set="4" aria-pressed="false"><b>4</b>Play</button></div></section><section><h3>Loud guy</h3><p>Loses it completely</p><div class="row"><button type="button" data-set="5" aria-pressed="false"><b>5</b>Play</button></div></section></main>
 <h2>The little guy</h2>
-<main><section><h3>A</h3><p>Squeaky and serious</p><div class="row"><button type="button" data-set="tiny-squeak" data-tiny><b>A</b>Play</button></div></section><section><h3>B</h3><p>Even smaller and squeakier</p><div class="row"><button type="button" data-set="tiny-pip" data-tiny><b>B</b>Play</button></div></section><section><h3>C</h3><p>Grumpy little kid</p><div class="row"><button type="button" data-set="tiny-kid" data-tiny><b>C</b>Play</button></div></section></main>
-<a href="#">Hear them in the closet</a>
+<main><section><h3>Voice A</h3><p>Small and serious</p><div class="row"><button type="button" data-set="a" aria-pressed="false"><b>A</b>Play</button></div></section><section><h3>Voice B</h3><p>Smug</p><div class="row"><button type="button" data-set="b" aria-pressed="false"><b>B</b>Play</button></div></section></main>
 <script>
-  const at = '../rooms/', player = new Audio(), picked = { voice: 'giant-deep', tiny: 'tiny-squeak' };
-  const link = document.querySelector('a'), show = () => { link.href = `${at}index.html?voice=${picked.voice}&tiny=${picked.tiny}#closet`; for (const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.set === picked.voice || b.dataset.set === picked.tiny)); };
-  for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => { picked['tiny' in b.dataset ? 'tiny' : 'voice'] = b.dataset.set; show(); player.src = `${at}closet/voice/${b.dataset.set}/all.mp3`; player.play(); });
-  show();
+  const player = new Audio(), buttons = [...document.querySelectorAll('button')];
+  const mark = on => { for (const b of buttons) b.setAttribute('aria-pressed', String(b === on)); };
+  for (const b of buttons) b.addEventListener('click', () => { mark(b); player.src = `samples/${b.dataset.set}.mp3`; player.play(); });
+  player.addEventListener('ended', () => mark(null));
 </script>
 </body>
 </html>
